@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"github.com/charmbracelet/x/ansi"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -296,7 +297,8 @@ func (m Model) emptyTreeTitle() string {
 	}
 }
 
-func (m Model) renderHelp(w, h int) string {
+// helpLines lays out the help overlay as lines no wider than w.
+func (m Model) helpLines(w int) []string {
 	k := m.keys
 	rows := [][2]string{
 		{k.Up.Help().Key, k.Up.Help().Desc},
@@ -343,7 +345,37 @@ func (m Model) renderHelp(w, h int) string {
 	// would scatter the key column; padding every line to the block's
 	// width first makes the block move as one.
 	block := lipgloss.NewStyle().Align(lipgloss.Left).Render(b.String())
-	return lipgloss.Place(w, h, lipgloss.Center, lipgloss.Center, block)
+	lines := strings.Split(block, "\n")
+	for i, l := range lines {
+		// A line wider than the pane would wrap and push the pane past
+		// its height.
+		lines[i] = ansi.Truncate(l, w, "…")
+	}
+	return lines
+}
+
+func (m Model) renderHelp(w, h int) string {
+	lines := m.helpLines(w)
+	if len(lines) > h {
+		// Taller than the pane: show the window helpScroll points at,
+		// left-aligned so the key column does not shift as it scrolls
+		// (#73).
+		// The last row is a cue that the help goes on (#73).
+		body := h - 1
+		top := clampHelpScroll(m.helpScroll, len(lines), body)
+		cue := "↓ j/k"
+		if top+body >= len(lines) {
+			cue = "↑ j/k"
+		}
+		lines = append(lines[top:top+body:top+body], m.styles.dimmed.Render(cue))
+		block := lipgloss.NewStyle().Align(lipgloss.Left).Render(strings.Join(lines, "\n"))
+		return lipgloss.Place(w, h, lipgloss.Center, lipgloss.Top, block)
+	}
+	return lipgloss.Place(w, h, lipgloss.Center, lipgloss.Center, strings.Join(lines, "\n"))
+}
+
+func clampHelpScroll(top, lines, h int) int {
+	return max(0, min(top, lines-h))
 }
 
 // ── status bar ──────────────────────────────────────────────────────

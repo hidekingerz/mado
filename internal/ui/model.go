@@ -137,6 +137,7 @@ type Model struct {
 	configPath   string               // where the settings panel saves; "" = nowhere
 	showLineNums bool                 // vi :set nu for source-rendered content
 	showHelp     bool
+	helpScroll   int // first help line shown when the help is taller than the pane
 	statusMsg    string
 	text         *i18n.Text // mado's own words, in general.language
 	notice       string     // confirms an action; not a warning, gone on the next key
@@ -437,10 +438,15 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case key.Matches(msg, k.Help):
 		m.showHelp = !m.showHelp
+		m.helpScroll = 0
 		return m, nil
 	}
 	if m.showHelp {
-		// Any other key dismisses the help overlay.
+		// Movement keys scroll a help that does not fit the pane (#73);
+		// any other key dismisses it.
+		if m.scrollHelpKey(msg) {
+			return m, nil
+		}
 		m.showHelp = false
 		return m, nil
 	}
@@ -1047,4 +1053,35 @@ func truncate(s string, w int) string {
 		runes = runes[:len(runes)-1]
 	}
 	return string(runes) + "…"
+}
+
+// scrollHelpKey scrolls the help overlay for a movement key and reports
+// whether the key was one. The position is kept clamped, so the first
+// key back after scrolling past the end moves the view at once.
+func (m *Model) scrollHelpKey(msg tea.KeyPressMsg) bool {
+	k := m.keys
+	h := m.contentInnerHeight()
+	n := len(m.helpLines(m.contentInnerWidth()))
+	if n <= h {
+		return false // nothing to scroll
+	}
+	h-- // the last row is the scroll cue
+	switch {
+	case key.Matches(msg, k.Down):
+		m.helpScroll++
+	case key.Matches(msg, k.Up):
+		m.helpScroll--
+	case key.Matches(msg, k.HalfPageDown):
+		m.helpScroll += max(1, h/2)
+	case key.Matches(msg, k.HalfPageUp):
+		m.helpScroll -= max(1, h/2)
+	case key.Matches(msg, k.Top):
+		m.helpScroll = 0
+	case key.Matches(msg, k.Bottom):
+		m.helpScroll = n
+	default:
+		return false
+	}
+	m.helpScroll = clampHelpScroll(m.helpScroll, n, h)
+	return true
 }
