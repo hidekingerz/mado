@@ -1,9 +1,12 @@
 // Package i18n holds the text mado shows of its own — help, hints,
 // panel titles, status messages — in each language it speaks. Names
-// that are also config values or identifiers (reader, source, the
-// [READER] tags, key names, setting keys) stay as they are in every
-// language, so what the screen says matches what the config file and
-// the README say.
+// that are also config values or identifiers (reader, source, key
+// names, setting keys) stay as they are in every language, so what the
+// screen says matches what the config file and the README say. So do
+// the mode tags at the left of the status bar ([READER], [SOURCE],
+// [WATCH], [SEARCH NAMES], [SEARCH CONTENTS], [LINKS], [SETTINGS]):
+// they name a mode the way the README and issues do, like a key name,
+// and a tag reads the same on every machine (#80).
 package i18n
 
 import "strings"

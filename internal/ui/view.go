@@ -420,6 +420,8 @@ func (m Model) renderStatusBar() string {
 	// stay, a path that is the first thing to give way when the pane is
 	// narrow, and details after it (scroll percent, errors) that should
 	// outlast the path (#42).
+	// The [MODE] tags are identifiers and stay English in every
+	// language; see package i18n.
 	prefix := " "
 	if m.watcher != nil {
 		prefix += "[WATCH] "
