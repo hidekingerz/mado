@@ -377,3 +377,39 @@ func contains(xs []string, s string) bool {
 	}
 	return false
 }
+
+// An expanded directory with nothing to show gets one placeholder row,
+// so expanding it visibly does something (#79). The placeholder stands
+// for the directory itself, one level deeper.
+func TestFlattenMarksAnExpandedEmptyDirectory(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "scripts"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "scripts", "gen.sh"), []byte("#!/bin/sh"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	root, err := New(dir, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	scripts := root.Children[0]
+	if items := Flatten(root); len(items) != 1 || items[0].Empty {
+		t.Fatalf("a collapsed directory has no placeholder: %+v", items)
+	}
+	if err := scripts.Toggle(Options{}); err != nil {
+		t.Fatal(err)
+	}
+	items := Flatten(root)
+	if len(items) != 2 || !items[1].Empty || items[1].Node != scripts || items[1].Depth != 1 {
+		t.Fatalf("want scripts and a placeholder under it, got %+v", items)
+	}
+	if err := root.Reload(Options{ShowAllFiles: true}); err != nil {
+		t.Fatal(err)
+	}
+	for _, it := range Flatten(root) {
+		if it.Empty {
+			t.Errorf("a directory with a file to show has no placeholder: %+v", it)
+		}
+	}
+}

@@ -170,6 +170,22 @@ func (m Model) renderSidebar() string {
 			continue
 		}
 		it := m.items[idx]
+		if it.Empty {
+			// Under an expanded directory with nothing to show (#79).
+			note := m.text.DirNoMarkdown
+			if m.treeOpts.ShowAllFiles {
+				note = m.text.DirEmpty
+			}
+			text := truncate(strings.Repeat("  ", it.Depth)+note, innerW)
+			text += strings.Repeat(" ", innerW-lipgloss.Width(text))
+			if idx == m.cursor && m.focus == focusSidebar && !m.search.open && !m.links.open && !m.settings.open {
+				text = m.styles.selection.Render(text)
+			} else {
+				text = m.styles.dimmed.Render(text)
+			}
+			rows = append(rows, text)
+			continue
+		}
 		icon := "•"
 		if it.Node.IsDir {
 			if it.Node.Expanded {
