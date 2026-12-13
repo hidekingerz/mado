@@ -451,7 +451,9 @@ func readerRow(raw, rendered string, line int, query string) int {
 	}
 	k := 0
 	for _, l := range rawLines[:line] {
-		k += countMatches(l, query)
+		// The reader view does not show link URLs (#76), so a match
+		// inside one has no row to count.
+		k += countMatches(stripLinkDests(l), query)
 	}
 	rows := strings.Split(rendered, "\n")
 	seen := 0

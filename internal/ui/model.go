@@ -853,7 +853,7 @@ func (m *Model) ensureRendered(t *tab) {
 			var out string
 			out, err = r.Render(src)
 			if err == nil {
-				content = hardWrapLines(out, w)
+				content = hardWrapLines(dropLinkHrefs(out), w)
 			}
 		}
 		if err != nil {
