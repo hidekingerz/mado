@@ -429,16 +429,12 @@ func (m Model) renderStatusBar() string {
 	var path, suffix string
 	if m.settings.open {
 		prefix += "[SETTINGS]  "
+		// The panel's title row names the config file (#82); the bar
+		// has room for the reason a change was rejected or not saved.
 		switch {
 		case m.statusMsg != "":
-			// A long config path would otherwise push the reason for a
-			// rejected or unsaved change off the edge of the bar; the
-			// panel's own title row already shows the path, so leave
-			// it out here and show the reason instead.
 			suffix = "⚠ " + m.statusMsg
-		case m.configPath != "":
-			path = tildePath(m.configPath)
-		default:
+		case m.configPath == "":
 			suffix = m.text.NotSaved
 		}
 	} else {
