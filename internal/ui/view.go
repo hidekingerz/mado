@@ -332,35 +332,50 @@ func (m Model) helpLines(w int) []string {
 			keyW = lw
 		}
 	}
-	var b strings.Builder
-	b.WriteString(m.styles.accent.Bold(true).Render(m.text.HelpTitle))
-	b.WriteString("\n\n")
+	lines := []string{ansi.Truncate(m.styles.accent.Bold(true).Render(m.text.HelpTitle), w, "…"), ""}
+	// A description that does not fit beside its key goes on its own
+	// lines, indented under the key, rather than wrapping from the
+	// pane's left edge (#74).
+	descCol := 2 + keyW + 2
 	for _, r := range rows {
+		key := m.styles.accent.Render(r[0])
+		if lipgloss.Width(r[1]) > w-descCol {
+			lines = append(lines, ansi.Truncate("  "+key, w, "…"))
+			lines = append(lines, indentWrapped(r[1], 4, w)...)
+			continue
+		}
 		pad := strings.Repeat(" ", keyW-lipgloss.Width(r[0]))
-		b.WriteString("  " + m.styles.accent.Render(r[0]) + pad + "  " + r[1] + "\n")
+		lines = append(lines, "  "+key+pad+"  "+r[1])
 	}
-	b.WriteString("\n" + m.styles.dimmed.Render(m.text.HelpSearch))
-	b.WriteString("\n\n" + m.styles.dimmed.Render(m.text.HelpMouse))
-	// Place centers each line of a multi-line string on its own, which
-	// would scatter the key column; padding every line to the block's
-	// width first makes the block move as one.
-	block := lipgloss.NewStyle().Align(lipgloss.Left).Render(b.String())
-	lines := strings.Split(block, "\n")
-	for i, l := range lines {
-		// A line wider than the pane would wrap and push the pane past
-		// its height.
-		lines[i] = ansi.Truncate(l, w, "…")
+	for _, para := range []string{m.text.HelpSearch, m.text.HelpMouse} {
+		lines = append(lines, "")
+		for _, l := range indentWrapped(para, 0, w) {
+			lines = append(lines, m.styles.dimmed.Render(l))
+		}
 	}
 	return lines
+}
+
+// indentWrapped wraps text to fit width w after an indent of the given
+// number of columns, and indents every resulting line. Lines already in
+// text stay separate.
+func indentWrapped(text string, indent, w int) []string {
+	pad := strings.Repeat(" ", indent)
+	var out []string
+	for _, l := range strings.Split(text, "\n") {
+		for _, wl := range strings.Split(ansi.Wrap(l, max(1, w-indent), ""), "\n") {
+			out = append(out, pad+wl)
+		}
+	}
+	return out
 }
 
 func (m Model) renderHelp(w, h int) string {
 	lines := m.helpLines(w)
 	if len(lines) > h {
 		// Taller than the pane: show the window helpScroll points at,
-		// left-aligned so the key column does not shift as it scrolls
-		// (#73).
-		// The last row is a cue that the help goes on (#73).
+		// top-aligned so the block does not shift as it scrolls, with a
+		// cue on the last row that the help goes on (#73).
 		body := h - 1
 		top := clampHelpScroll(m.helpScroll, len(lines), body)
 		cue := "↓ j/k"
@@ -371,7 +386,11 @@ func (m Model) renderHelp(w, h int) string {
 		block := lipgloss.NewStyle().Align(lipgloss.Left).Render(strings.Join(lines, "\n"))
 		return lipgloss.Place(w, h, lipgloss.Center, lipgloss.Top, block)
 	}
-	return lipgloss.Place(w, h, lipgloss.Center, lipgloss.Center, strings.Join(lines, "\n"))
+	// Place centers each line of a multi-line string on its own, which
+	// would scatter the key column; padding every line to the block's
+	// width first makes the block move as one.
+	block := lipgloss.NewStyle().Align(lipgloss.Left).Render(strings.Join(lines, "\n"))
+	return lipgloss.Place(w, h, lipgloss.Center, lipgloss.Center, block)
 }
 
 func clampHelpScroll(top, lines, h int) int {

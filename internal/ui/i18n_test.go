@@ -74,3 +74,38 @@ func TestJapaneseCopyNotice(t *testing.T) {
 		t.Errorf("status bar = %q", ansi.Strip(s))
 	}
 }
+
+// In a pane too narrow for a key and its description on one line, a
+// description wraps under the description column (or, narrower still,
+// indented under its key) instead of falling to the pane's left edge,
+// and no help text is cut off (#74).
+func TestNarrowJapaneseHelpKeepsDescriptionsIndented(t *testing.T) {
+	m := japaneseModel(t, map[string]string{"a.md": "# A"})
+	m = update(t, m, tea.WindowSizeMsg{Width: 60, Height: 20})
+	m = update(t, m, keyRune('?'))
+	lines := m.helpLines(m.contentInnerWidth())
+	text := ansi.Strip(strings.Join(lines, "\n"))
+	if strings.Contains(text, "…") {
+		t.Errorf("help text is cut off:\n%s", text)
+	}
+	for _, desc := range []string{"サイドバーへ移動", "タブを閉じる", "サイドバーの表示切替"} {
+		found := false
+		for _, l := range lines {
+			l = ansi.Strip(l)
+			if i := strings.Index(l, desc); i >= 0 {
+				found = true
+				if strings.TrimSpace(l[:i]) == "" && i < 4 {
+					t.Errorf("%q starts at column %d, want it indented: %q", desc, i, l)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("%q is not on one line of the help:\n%s", desc, text)
+		}
+	}
+	for _, l := range lines {
+		if w := ansi.StringWidth(l); w > m.contentInnerWidth() {
+			t.Errorf("help line is %d wide, pane is %d: %q", w, m.contentInnerWidth(), ansi.Strip(l))
+		}
+	}
+}
