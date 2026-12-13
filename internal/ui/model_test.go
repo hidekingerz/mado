@@ -18,10 +18,14 @@ import (
 
 func testModel(t *testing.T, files map[string]string, open ...string) Model {
 	t.Helper()
+	return testModelWithConfig(t, testConfig(), files, open...)
+}
+
+func testConfig() config.Config {
 	cfg := config.Default()
 	cfg.Theme.Style = "notty"   // deterministic in tests, no terminal probing
 	cfg.General.Language = "en" // not the locale of the machine running the tests
-	return testModelWithConfig(t, cfg, files, open...)
+	return cfg
 }
 
 func testModelWithConfig(t *testing.T, cfg config.Config, files map[string]string, open ...string) Model {
