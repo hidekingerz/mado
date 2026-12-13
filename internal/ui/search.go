@@ -58,8 +58,8 @@ func (m *Model) searchOptions() search.Options {
 }
 
 // openSearch shows the panel for target. A query left from last time
-// is searched again, so the list never shows results from before the
-// tree changed.
+// (esc clears it; opening a result does not) is searched again, so the
+// list never shows results from before the tree changed.
 func (m *Model) openSearch(target search.Target) tea.Cmd {
 	if !m.search.open {
 		m.search.open = true
@@ -144,6 +144,7 @@ func (m Model) handleSearchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "esc":
 		m.closeSearch()
+		m.clearSearch()
 	case "enter":
 		m.openSearchResult()
 	case "up", "ctrl+p":
@@ -272,6 +273,16 @@ func (m Model) handleSearchMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 
 // openSearchResult opens the selected match in a tab and closes the
 // panel. A content match also scrolls the tab to its line.
+// clearSearch forgets the query and its results, so the panel opens
+// empty next time (#81). A search still answering is for an older
+// generation and is dropped.
+func (m *Model) clearSearch() {
+	s := &m.search
+	s.gen++
+	s.query, s.results, s.truncated, s.err = "", nil, false, ""
+	s.cursor, s.off = 0, 0
+}
+
 func (m *Model) openSearchResult() {
 	s := m.search
 	if s.cursor < 0 || s.cursor >= len(s.results) {
