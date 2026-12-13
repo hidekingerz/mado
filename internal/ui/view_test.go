@@ -74,3 +74,77 @@ func TestSearchStatusBarKeepsCountInHeaderOnly(t *testing.T) {
 		t.Errorf("the match count already sits in the panel header: %q", bar)
 	}
 }
+
+// The help overlay must stay inside the content pane however short the
+// terminal is: the frame's height is the terminal's, and the status bar
+// stays on the last row (#73).
+func TestHelpFitsAShortTerminal(t *testing.T) {
+	for _, size := range []tea.WindowSizeMsg{{Width: 110, Height: 32}, {Width: 60, Height: 20}} {
+		m := testModel(t, map[string]string{"a.md": "# A"})
+		m = update(t, m, size)
+		m = update(t, m, keyRune('?'))
+		lines := strings.Split(ansi.Strip(m.render()), "\n")
+		if len(lines) != size.Height {
+			t.Errorf("%dx%d: help frame is %d rows tall, want %d", size.Width, size.Height, len(lines), size.Height)
+			continue
+		}
+		if last := lines[len(lines)-1]; !strings.Contains(last, "quit") {
+			t.Errorf("%dx%d: last row should be the status bar, got %q", size.Width, size.Height, last)
+		}
+	}
+}
+
+// When the help is taller than the pane, j scrolls it instead of
+// closing it, so the rows below the fold can be read (#73).
+func TestHelpScrollsWhenTallerThanThePane(t *testing.T) {
+	m := testModel(t, map[string]string{"a.md": "# A"})
+	m = update(t, m, tea.WindowSizeMsg{Width: 110, Height: 20})
+	m = update(t, m, keyRune('?'))
+	if strings.Contains(ansi.Strip(m.render()), "q/ctrl+c       quit") {
+		t.Fatal("the last help row should be below the fold at this height")
+	}
+	for range 30 {
+		m = update(t, m, keyRune('j'))
+	}
+	if !m.showHelp {
+		t.Fatal("j should scroll the help, not close it")
+	}
+	if !strings.Contains(ansi.Strip(m.render()), "Mouse:") {
+		t.Error("scrolling to the end should bring the last help line into view")
+	}
+	m = update(t, m, keyRune('g'))
+	if !strings.Contains(ansi.Strip(m.render()), "Keyboard shortcuts") {
+		t.Error("g should scroll the help back to its top")
+	}
+	m = update(t, m, keyRune('x'))
+	if m.showHelp {
+		t.Error("a key that does not scroll should still close the help")
+	}
+}
+
+// A help that fits the pane has nothing to scroll, so j keeps closing
+// it as any other key does.
+func TestHelpThatFitsClosesOnJ(t *testing.T) {
+	m := testModel(t, map[string]string{"a.md": "# A"})
+	m = update(t, m, tea.WindowSizeMsg{Width: 160, Height: 60})
+	m = update(t, m, keyRune('?'))
+	m = update(t, m, keyRune('j'))
+	if m.showHelp {
+		t.Error("j should close a help that fits the pane")
+	}
+}
+
+// A clipped help says that it continues and how to get there.
+func TestClippedHelpShowsAScrollCue(t *testing.T) {
+	m := testModel(t, map[string]string{"a.md": "# A"})
+	m = update(t, m, tea.WindowSizeMsg{Width: 110, Height: 20})
+	m = update(t, m, keyRune('?'))
+	if !strings.Contains(ansi.Strip(m.render()), "↓ j/k") {
+		t.Error("the top of a clipped help should show a ↓ j/k cue")
+	}
+	m = update(t, m, keyRune('G'))
+	out := ansi.Strip(m.render())
+	if !strings.Contains(out, "↑ j/k") || !strings.Contains(out, "Mouse:") {
+		t.Error("the end of a clipped help should show a ↑ j/k cue and the last line")
+	}
+}
