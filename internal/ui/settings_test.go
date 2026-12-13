@@ -573,12 +573,12 @@ func TestSettingsWidthAndExclude(t *testing.T) {
 	m = moveTo(t, m, "width")
 	m = update(t, m, enter())
 	m = update(t, m, tea.KeyPressMsg{Code: 'u', Mod: tea.ModCtrl})
-	m = typeText(t, m, "40")
+	m = typeText(t, m, "30")
 	m = update(t, m, enter())
-	if m.sidebarWidth() != 40 {
-		t.Errorf("sidebar width = %d, want 40", m.sidebarWidth())
+	if m.sidebarWidth() != 30 {
+		t.Errorf("sidebar width = %d, want 30", m.sidebarWidth())
 	}
-	if !strings.Contains(savedConfig(t, m), "width = 40") {
+	if !strings.Contains(savedConfig(t, m), "width = 30") {
 		t.Errorf("saved:\n%s", savedConfig(t, m))
 	}
 

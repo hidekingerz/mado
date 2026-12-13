@@ -148,3 +148,23 @@ func TestClippedHelpShowsAScrollCue(t *testing.T) {
 		t.Error("the end of a clipped help should show a ↑ j/k cue and the last line")
 	}
 }
+
+// On a narrow terminal the sidebar gives way so the document keeps
+// room to be read: the content pane keeps 64 columns, or two thirds of
+// the width when even that is too much (#77).
+func TestSidebarGivesWayOnANarrowTerminal(t *testing.T) {
+	for _, c := range []struct{ width, configured, want int }{
+		{60, 32, 20},   // a third
+		{80, 32, 26},   // a third
+		{90, 32, 30},   // leaves 64 for the document
+		{160, 32, 32},  // the configured width fits
+		{160, 100, 80}, // still no more than half
+	} {
+		m := testModel(t, map[string]string{"a.md": "# A"})
+		m.cfg.Sidebar.Width = c.configured
+		m = update(t, m, tea.WindowSizeMsg{Width: c.width, Height: 24})
+		if got := m.sidebarWidth(); got != c.want {
+			t.Errorf("width %d, configured %d: sidebar = %d, want %d", c.width, c.configured, got, c.want)
+		}
+	}
+}

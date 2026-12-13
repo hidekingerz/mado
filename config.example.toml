@@ -41,7 +41,8 @@ status_fg = "#CDD6F4"
 status_bg = "#313244"
 
 [sidebar]
-width = 32            # columns (clamped to half the terminal width)
+width = 32            # columns (at most half the terminal width; on a narrow
+                      # terminal the document keeps 64 columns or 2/3 of the width)
 show_all_files = false # false = only markdown files are listed
 show_hidden = false    # show dotfiles / dot-directories
 
