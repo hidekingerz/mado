@@ -80,7 +80,7 @@ func TestApplyConfigSidebarReloadsTheTree(t *testing.T) {
 	}
 	next := m.cfg
 	next.Sidebar.ShowAllFiles = true
-	next.Sidebar.Width = 40
+	next.Sidebar.Width = 30
 	m.applyConfig(next)
 	if !m.treeOpts.ShowAllFiles {
 		t.Error("treeOpts should follow the config")
@@ -88,8 +88,8 @@ func TestApplyConfigSidebarReloadsTheTree(t *testing.T) {
 	if !strings.Contains(m.render(), "notes.txt") {
 		t.Error("the tree should reload with all files")
 	}
-	if m.sidebarWidth() != 40 {
-		t.Errorf("sidebar width = %d, want 40", m.sidebarWidth())
+	if m.sidebarWidth() != 30 {
+		t.Errorf("sidebar width = %d, want 30", m.sidebarWidth())
 	}
 }
 
@@ -103,13 +103,13 @@ func TestApplyConfigSidebarWidthDoesNotRevertRuntimeShowAllFiles(t *testing.T) {
 		t.Fatal("'a' should show notes.txt")
 	}
 	next := m.cfg
-	next.Sidebar.Width = 40 // the only sidebar change is Width
+	next.Sidebar.Width = 30 // the only sidebar change is Width
 	m.applyConfig(next)
 	if !strings.Contains(m.render(), "notes.txt") {
 		t.Error("a config change to an unrelated sidebar field should not revert the 'a' toggle")
 	}
-	if m.sidebarWidth() != 40 {
-		t.Errorf("sidebar width = %d, want 40", m.sidebarWidth())
+	if m.sidebarWidth() != 30 {
+		t.Errorf("sidebar width = %d, want 30", m.sidebarWidth())
 	}
 }
 

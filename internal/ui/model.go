@@ -982,8 +982,11 @@ func (m *Model) sidebarWidth() int {
 		return 0
 	}
 	w := m.cfg.Sidebar.Width
-	if max := m.width / 2; m.width > 0 && w > max {
-		w = max
+	if m.width > 0 {
+		// No more than half the terminal, and on a narrow one the
+		// document keeps 64 columns, or two thirds of the width when
+		// even that is too much (#77).
+		w = min(w, m.width/2, max(m.width/3, m.width-64))
 	}
 	if w < 16 {
 		w = 16
