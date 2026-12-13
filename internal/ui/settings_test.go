@@ -750,3 +750,19 @@ func TestSettingsBackspaceRemovesTheLastKey(t *testing.T) {
 		t.Errorf("status bar = %q", m.renderStatusBar())
 	}
 }
+
+// The settings panel names the config file once, in its title row,
+// shortened with ~; the status bar leaves it out (#82).
+func TestSettingsShowsTheConfigPathOnce(t *testing.T) {
+	m := settingsModel(t, map[string]string{"a.md": "# A"})
+	t.Setenv("HOME", filepath.Dir(filepath.Dir(m.configPath)))
+	m = update(t, m, tea.WindowSizeMsg{Width: 200, Height: 30})
+	m = update(t, m, keyRune(','))
+	base := filepath.Base(m.configPath)
+	if n := strings.Count(screen(m), base); n != 1 {
+		t.Errorf("config file named %d times, want once:\n%s", n, screen(m))
+	}
+	if !strings.Contains(screen(m), "~"+string(filepath.Separator)) {
+		t.Errorf("the title should shorten the path with ~:\n%s", screen(m))
+	}
+}

@@ -273,7 +273,7 @@ func (m Model) renderSettings(w, h int) string {
 	if m.configPath != "" {
 		// The path came from a flag or the environment: show it, do
 		// not obey it.
-		where = termsafe.String(m.configPath)
+		where = termsafe.String(tildePath(m.configPath))
 	}
 	// A long path is cut from the left so its file name stays readable.
 	where = truncateLeft(where, maxInt(w-1-lipgloss.Width(title)-2, 0))
