@@ -544,6 +544,14 @@ func (m Model) renderSearch(w, h int) string {
 	} else if s.err != "" && listH > 0 {
 		rows = append(rows, clip(m.styles.dimmed.Render(" ⚠ "+termsafe.String(s.err)), w))
 		listH--
+	} else if !s.pending && len(s.results) == 0 {
+		for _, l := range m.emptySearchLines(w) {
+			if listH == 0 {
+				break
+			}
+			rows = append(rows, l)
+			listH--
+		}
 	}
 	list := m.searchRows()
 	for i := 0; i < listH; i++ {
@@ -566,6 +574,50 @@ func (m Model) renderSearch(w, h int) string {
 // a name match; the line number, padded to numW, and the matching text
 // for a content match. The selected row is drawn in the selection style, others get
 // the hit itself emphasized.
+// emptySearchLines explains a search that found nothing: what was
+// looked for, which files were left out and how to bring them in, and
+// the other kind of search (#78).
+func (m Model) emptySearchLines(w int) []string {
+	s := m.search
+	k := m.keys
+	q := termsafe.String(s.query)
+	head := fmt.Sprintf(m.text.NoMatchNamesF, q)
+	if s.target == search.Contents {
+		head = fmt.Sprintf(m.text.NoMatchContentsF, q)
+	}
+	notes := []string{}
+	if !m.treeOpts.ShowAllFiles {
+		notes = append(notes, fmt.Sprintf(m.text.ScopeMarkdownF, firstKey(k.ToggleAllFiles)))
+	}
+	if !m.treeOpts.ShowHidden {
+		notes = append(notes, fmt.Sprintf(m.text.ScopeHiddenF, firstKey(k.ToggleHidden)))
+	}
+	if ex := m.cfg.Search.Exclude; len(ex) > 0 {
+		notes = append(notes, fmt.Sprintf(m.text.ScopeExcludeF, strings.Join(ex, ", ")))
+	}
+	notes = append(notes, fmt.Sprintf(m.text.TrySwitchF, m.targetName(s.target.Toggle())))
+
+	var out []string
+	for _, l := range indentWrapped(head, 1, w) {
+		out = append(out, clip(l, w))
+	}
+	out = append(out, "")
+	for _, n := range notes {
+		for _, l := range indentWrapped(n, 1, w) {
+			out = append(out, clip(m.styles.dimmed.Render(l), w))
+		}
+	}
+	return out
+}
+
+// firstKey names the first key bound to b, as the help shows it.
+func firstKey(b key.Binding) string {
+	if keys := b.Keys(); len(keys) > 0 {
+		return keys[0]
+	}
+	return "?"
+}
+
 func (m Model) renderSearchRow(r search.Match, numW, w int, selected bool) string {
 	// Paths and lines come from disk: display them, do not obey them.
 	rel := termsafe.String(r.Rel)

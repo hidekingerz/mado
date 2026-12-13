@@ -548,3 +548,53 @@ func TestSearchContentScrollShowsTheHeading(t *testing.T) {
 		t.Errorf("off = %d, want 0 so the heading shows", m.search.off)
 	}
 }
+
+// A search that finds nothing says what was searched and how to widen
+// it, instead of leaving the list blank (#78).
+func TestEmptySearchExplainsItsScope(t *testing.T) {
+	m := testModel(t, map[string]string{"a.md": "# A"})
+	m = update(t, m, tea.WindowSizeMsg{Width: 120, Height: 30})
+	m = update(t, m, keyRune('/'))
+	m = typeQuery(t, m, "zzz")
+	s := screen(m)
+	for _, want := range []string{
+		`No file name contains "zzz".`,
+		"Only markdown files are searched",
+		"Dotfiles are left out",
+		"node_modules",
+		"tab searches contents",
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("empty result lacks %q:\n%s", want, s)
+		}
+	}
+}
+
+func TestEmptySearchScopeFollowsTheTreeFilter(t *testing.T) {
+	m := testModel(t, map[string]string{"a.md": "# A"})
+	m = update(t, m, tea.WindowSizeMsg{Width: 120, Height: 30})
+	m = update(t, m, keyRune('a')) // all files
+	m = update(t, m, keyRune('.')) // dotfiles
+	m = update(t, m, keyRune('/'))
+	m = typeQuery(t, m, "zzz")
+	s := screen(m)
+	if strings.Contains(s, "Only markdown files") || strings.Contains(s, "Dotfiles are left out") {
+		t.Errorf("the scope should not mention filters that are off:\n%s", s)
+	}
+}
+
+// The count in the header is short enough to survive a narrow pane in
+// Japanese (it was "見つかり…").
+func TestNarrowJapaneseEmptySearch(t *testing.T) {
+	m := japaneseModel(t, map[string]string{"a.md": "# A"})
+	m = update(t, m, tea.WindowSizeMsg{Width: 60, Height: 20})
+	m = update(t, m, keyRune('/'))
+	m = typeQuery(t, m, "zzz")
+	s := screen(m)
+	if !strings.Contains(s, "0 件") {
+		t.Errorf("header should show 0 件:\n%s", s)
+	}
+	if !strings.Contains(s, "「zzz」を名前に含むファイル") {
+		t.Errorf("empty result is not explained in Japanese:\n%s", s)
+	}
+}

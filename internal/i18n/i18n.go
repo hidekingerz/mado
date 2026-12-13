@@ -83,6 +83,10 @@ type Text struct {
 	TabHintF                                      string // the other target
 	Searching, NoMatches, OneMatch                string
 	MatchesF, MatchesMoreF                        string // count
+	NoMatchNamesF, NoMatchContentsF               string // query
+	ScopeMarkdownF, ScopeHiddenF                  string // the key that widens the search
+	ScopeExcludeF                                 string // the excluded patterns
+	TrySwitchF                                    string // the other target
 	SettingsTitle, PressAKey, Empty, DefaultLabel string
 	LinksTitle, NoLinks, LinkMissing, OneLink     string
 	LinksF                                        string // count
@@ -152,6 +156,12 @@ var en = Text{
 	TabHintF:           "tab: %s",
 	Searching:          "searching…",
 	NoMatches:          "no matches",
+	NoMatchNamesF:      "No file name contains \"%s\".",
+	NoMatchContentsF:   "No file contains \"%s\".",
+	ScopeMarkdownF:     "Only markdown files are searched (esc, then %s, for all files).",
+	ScopeHiddenF:       "Dotfiles are left out (esc, then %s, to include them).",
+	ScopeExcludeF:      "Skipped (search.exclude): %s",
+	TrySwitchF:         "tab searches %s instead.",
 	OneMatch:           "1 match",
 	MatchesF:           "%d matches",
 	MatchesMoreF:       "%d+ matches",
@@ -222,7 +232,13 @@ var ja = Text{
 	SearchHintContents: "入力してファイルの内容を検索。tab で名前検索に切替、enter で開く、esc で閉じる。",
 	TabHintF:           "tab: %s",
 	Searching:          "検索中…",
-	NoMatches:          "見つかりません",
+	NoMatches:          "0 件",
+	NoMatchNamesF:      "「%s」を名前に含むファイルはありません。",
+	NoMatchContentsF:   "「%s」を含むファイルはありません。",
+	ScopeMarkdownF:     "Markdown ファイルだけを探しています（esc のあと %s ですべてのファイル）。",
+	ScopeHiddenF:       "ドットファイルは対象外です（esc のあと %s で含める）。",
+	ScopeExcludeF:      "除外（search.exclude）: %s",
+	TrySwitchF:         "tab で%s検索に切り替え。",
 	OneMatch:           "1 件",
 	MatchesF:           "%d 件",
 	MatchesMoreF:       "%d 件以上",
