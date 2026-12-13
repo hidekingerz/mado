@@ -87,6 +87,7 @@ type Text struct {
 	ScopeMarkdownF, ScopeHiddenF                  string // the key that widens the search
 	ScopeExcludeF                                 string // the excluded patterns
 	TrySwitchF                                    string // the other target
+	DirNoMarkdown, DirEmpty                       string // under an expanded directory with nothing to show
 	SettingsTitle, PressAKey, Empty, DefaultLabel string
 	LinksTitle, NoLinks, LinkMissing, OneLink     string
 	LinksF                                        string // count
@@ -162,6 +163,8 @@ var en = Text{
 	ScopeHiddenF:       "Dotfiles are left out (esc, then %s, to include them).",
 	ScopeExcludeF:      "Skipped (search.exclude): %s",
 	TrySwitchF:         "tab searches %s instead.",
+	DirNoMarkdown:      "(no markdown files)",
+	DirEmpty:           "(empty)",
 	OneMatch:           "1 match",
 	MatchesF:           "%d matches",
 	MatchesMoreF:       "%d+ matches",
@@ -239,6 +242,8 @@ var ja = Text{
 	ScopeHiddenF:       "ドットファイルは対象外です（esc のあと %s で含める）。",
 	ScopeExcludeF:      "除外（search.exclude）: %s",
 	TrySwitchF:         "tab で%s検索に切り替え。",
+	DirNoMarkdown:      "（Markdown ファイルなし）",
+	DirEmpty:           "（空）",
 	OneMatch:           "1 件",
 	MatchesF:           "%d 件",
 	MatchesMoreF:       "%d 件以上",

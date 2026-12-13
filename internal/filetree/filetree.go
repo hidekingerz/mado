@@ -34,6 +34,9 @@ type Node struct {
 type Item struct {
 	Node  *Node
 	Depth int
+	// Empty marks the placeholder row under an expanded directory that
+	// has nothing to show; Node is that directory.
+	Empty bool
 }
 
 var markdownExts = map[string]bool{
@@ -214,7 +217,8 @@ func sortNodes(nodes []*Node) {
 }
 
 // Flatten returns the visible rows of the tree. The root itself is not
-// included; its children start at depth 0.
+// included; its children start at depth 0. An expanded directory with
+// nothing to show is followed by one Empty row.
 func Flatten(root *Node) []Item {
 	var items []Item
 	var walk func(n *Node, depth int)
@@ -222,6 +226,9 @@ func Flatten(root *Node) []Item {
 		for _, c := range n.Children {
 			items = append(items, Item{Node: c, Depth: depth})
 			if c.IsDir && c.Expanded {
+				if c.loaded && len(c.Children) == 0 {
+					items = append(items, Item{Node: c, Depth: depth + 1, Empty: true})
+				}
 				walk(c, depth+1)
 			}
 		}

@@ -168,3 +168,19 @@ func TestSidebarGivesWayOnANarrowTerminal(t *testing.T) {
 		}
 	}
 }
+
+// Expanding a directory with nothing to show draws a dim note under it
+// rather than nothing at all (#79), and enter on that note collapses the
+// directory again.
+func TestSidebarNotesAnEmptyDirectory(t *testing.T) {
+	m := testModel(t, map[string]string{"scripts/gen.sh": "#!/bin/sh", "a.md": "# A"})
+	m = update(t, m, tea.KeyPressMsg{Code: tea.KeyEnter}) // expand scripts/
+	if s := screen(m); !strings.Contains(s, "(no markdown files)") {
+		t.Fatalf("expanded scripts/ should note it has no markdown:\n%s", s)
+	}
+	m = update(t, m, keyRune('j'))
+	m = update(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
+	if s := screen(m); strings.Contains(s, "(no markdown files)") {
+		t.Errorf("enter on the note should collapse scripts/:\n%s", s)
+	}
+}
