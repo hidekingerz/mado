@@ -280,11 +280,27 @@ func TestSearchEscRestoresTheFocus(t *testing.T) {
 	}
 }
 
-func TestSearchKeepsTheQueryAcrossReopen(t *testing.T) {
+// esc means done with this search: the panel opens empty next time,
+// whichever search it opens as. It used to keep the query, so typing
+// into a reopened panel ran on from the last one ("mermzzz", #81).
+func TestSearchEscClearsTheQuery(t *testing.T) {
 	m := testModel(t, map[string]string{"plan.md": "# P"})
 	m, _ = updateCmd(t, m, keyRune('/'))
 	m = typeQuery(t, m, "plan")
 	m = update(t, m, tea.KeyPressMsg{Code: tea.KeyEscape})
+	m, _ = updateCmd(t, m, tea.KeyPressMsg{Code: 'f', Mod: tea.ModCtrl})
+	if m.search.query != "" || len(m.search.results) != 0 {
+		t.Errorf("after esc, query = %q results = %d, want an empty panel", m.search.query, len(m.search.results))
+	}
+}
+
+// Opening a result keeps the query, so / brings the list back to open
+// the next one; reopening searches again, so the list is current.
+func TestSearchKeepsTheQueryAfterOpeningAResult(t *testing.T) {
+	m := testModel(t, map[string]string{"plan.md": "# P"})
+	m, _ = updateCmd(t, m, keyRune('/'))
+	m = typeQuery(t, m, "plan")
+	m = update(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
 	m, cmd := updateCmd(t, m, keyRune('/'))
 	if m.search.query != "plan" {
 		t.Fatalf("query = %q, want plan", m.search.query)
@@ -388,8 +404,8 @@ func TestSearchFollowsTheSidebarFilter(t *testing.T) {
 	}
 	m = update(t, m, tea.KeyPressMsg{Code: tea.KeyEscape})
 	m = update(t, m, keyRune('a')) // show all files
-	m, cmd := updateCmd(t, m, tea.KeyPressMsg{Code: 'f', Mod: tea.ModCtrl})
-	m = runCmd(t, m, cmd)
+	m, _ = updateCmd(t, m, tea.KeyPressMsg{Code: 'f', Mod: tea.ModCtrl})
+	m = typeQuery(t, m, "needle") // esc cleared the query (#81)
 	if got := resultRels(m); got != "a.md a.txt" {
 		t.Errorf("all files: %q", got)
 	}
