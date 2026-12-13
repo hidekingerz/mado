@@ -844,7 +844,7 @@ func (m *Model) ensureRendered(t *tab) {
 			content = wrapText(content, w-2)
 		}
 	} else {
-		src := t.raw
+		src := joinCJKSoftBreaks(t.raw)
 		if m.cfg.General.Mermaid {
 			src = renderMermaidBlocks(src, w-2)
 		}
