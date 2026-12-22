@@ -127,7 +127,10 @@ contains an upper-case letter, and against the path relative to the
 root, so `docs/plan` narrows by directory as well as name. The search
 sees what the sidebar could show: markdown files only unless `a` has
 switched to all files, and no dotfiles unless `.` or `show_hidden` has
-turned them on.
+turned them on. The panel's header names that scope, and from inside
+the panel `ctrl+a` and `ctrl+d` do what `a` and `.` do outside it,
+keeping the query. While either is on, the status bar shows `[ALL]` or
+`[DOTFILES]`.
 Binary files and files over 8 MB are skipped for content search, and
 the list stops at 1000 hits.
 

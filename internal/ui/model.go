@@ -527,11 +527,9 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		m.ensureRendered(m.activeTab())
 	case key.Matches(msg, k.ToggleAllFiles):
-		m.treeOpts.ShowAllFiles = !m.treeOpts.ShowAllFiles
-		m.reloadTree()
+		m.toggleAllFiles()
 	case key.Matches(msg, k.ToggleHidden):
-		m.treeOpts.ShowHidden = !m.treeOpts.ShowHidden
-		m.reloadTree()
+		m.toggleHidden()
 	case key.Matches(msg, k.ToggleLineNums):
 		m.showLineNums = !m.showLineNums
 		m.ensureRendered(m.activeTab())
@@ -772,6 +770,19 @@ func (m *Model) activeTab() *tab {
 		return nil
 	}
 	return m.tabs[m.active]
+}
+
+// toggleAllFiles switches the tree, and with it what a search looks
+// through, between markdown only and every file.
+func (m *Model) toggleAllFiles() {
+	m.treeOpts.ShowAllFiles = !m.treeOpts.ShowAllFiles
+	m.reloadTree()
+}
+
+// toggleHidden does the same for dotfiles.
+func (m *Model) toggleHidden() {
+	m.treeOpts.ShowHidden = !m.treeOpts.ShowHidden
+	m.reloadTree()
 }
 
 // reloadTree re-reads the file tree, preserving expansion state.
