@@ -206,22 +206,16 @@ func (m Model) handleSettingsKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "esc":
 		m.closeSettings()
-	case "up", "ctrl+p", "k":
-		m.moveSettingsCursor(-1)
-	case "down", "ctrl+n", "j":
-		m.moveSettingsCursor(1)
-	case "pgup":
-		m.moveSettingsCursor(-maxInt(m.settingsListHeight(), 1))
-	case "pgdown":
-		m.moveSettingsCursor(maxInt(m.settingsListHeight(), 1))
-	case "home":
-		m.moveSettingsCursor(-len(s.rows))
-	case "end":
-		m.moveSettingsCursor(len(s.rows))
 	case "enter", "space", "left", "right", "backspace":
 		return m.editSetting(msg)
 	case "u":
 		return m.undoSetting()
+	default:
+		// The panel's own keys above come first; what is left moves
+		// through the list like the tree's movement keys do (#89).
+		if d := m.listMoveOf(msg).rows(m.settingsListHeight(), len(s.rows)); d != 0 {
+			m.moveSettingsCursor(d)
+		}
 	}
 	return m, nil
 }
@@ -510,15 +504,16 @@ func (m Model) handleSettingsPickKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	n := len(f.Options)
-	switch msg.String() {
-	case "esc":
+	mv := m.listMoveOf(msg)
+	switch k := msg.String(); {
+	case k == "esc":
 		s.editing = editNone
 		m.statusMsg = ""
-	case "up", "k", "left", "ctrl+p":
+	case k == "left" || mv == moveUp:
 		s.pick = (s.pick - 1 + n) % n
-	case "down", "j", "right", "ctrl+n":
+	case k == "right" || mv == moveDown:
 		s.pick = (s.pick + 1) % n
-	case "enter":
+	case k == "enter":
 		s.editing = editNone
 		cur := f.Get(&m.cfg)
 		choice := f.Options[s.pick]

@@ -299,7 +299,6 @@ func (m *Model) refreshLinks() {
 
 func (m Model) handleLinksKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	k := m.keys
-	page := maxInt(m.linksListHeight(), 1)
 	switch s := msg.String(); {
 	case key.Matches(msg, k.Quit):
 		return m, m.quit()
@@ -307,18 +306,10 @@ func (m Model) handleLinksKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.closeLinks()
 	case s == "enter" || key.Matches(msg, k.Open):
 		m.openLink()
-	case s == "up" || s == "ctrl+p" || key.Matches(msg, k.Up):
-		m.moveLinksCursor(-1)
-	case s == "down" || s == "ctrl+n" || key.Matches(msg, k.Down):
-		m.moveLinksCursor(1)
-	case key.Matches(msg, k.HalfPageUp):
-		m.moveLinksCursor(-page)
-	case key.Matches(msg, k.HalfPageDown):
-		m.moveLinksCursor(page)
-	case key.Matches(msg, k.Top):
-		m.moveLinksCursor(-len(m.links.items))
-	case key.Matches(msg, k.Bottom):
-		m.moveLinksCursor(len(m.links.items))
+	default:
+		if d := m.listMoveOf(msg).rows(m.linksListHeight(), len(m.links.items)); d != 0 {
+			m.moveLinksCursor(d)
+		}
 	}
 	return m, nil
 }

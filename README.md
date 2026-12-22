@@ -252,7 +252,9 @@ plugin are in that repository's README.
 
 `,` opens a settings panel over the content pane listing every key
 from `config.toml` under its table. `↑`/`↓` (or `k`/`j`) move between
-them, and the footer describes the selected one with its default.
+them, and so do the other movement keys — `g`/`G`, `ctrl+d`/`ctrl+u`,
+the page keys, `home`/`end` — as they are bound under `[keys]`. The
+footer describes the selected one with its default.
 Editing depends on the kind of value: `enter` or `space` flips a
 switch, `←`/`→` step through a choice while `enter` lists its options
 to pick from (`↑`/`↓` choose, `enter` applies, `esc` cancels), `enter`

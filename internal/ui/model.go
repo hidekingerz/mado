@@ -1081,29 +1081,16 @@ func truncate(s string, w int) string {
 // whether the key was one. The position is kept clamped, so the first
 // key back after scrolling past the end moves the view at once.
 func (m *Model) scrollHelpKey(msg tea.KeyPressMsg) bool {
-	k := m.keys
 	h := m.contentInnerHeight()
 	n := len(m.helpLines(m.contentInnerWidth()))
 	if n <= h {
 		return false // nothing to scroll
 	}
 	h-- // the last row is the scroll cue
-	switch {
-	case key.Matches(msg, k.Down):
-		m.helpScroll++
-	case key.Matches(msg, k.Up):
-		m.helpScroll--
-	case key.Matches(msg, k.HalfPageDown):
-		m.helpScroll += max(1, h/2)
-	case key.Matches(msg, k.HalfPageUp):
-		m.helpScroll -= max(1, h/2)
-	case key.Matches(msg, k.Top):
-		m.helpScroll = 0
-	case key.Matches(msg, k.Bottom):
-		m.helpScroll = n
-	default:
+	d := m.listMoveOf(msg).rows(h, n)
+	if d == 0 {
 		return false
 	}
-	m.helpScroll = clampHelpScroll(m.helpScroll, n, h)
+	m.helpScroll = clampHelpScroll(m.helpScroll+d, n, h)
 	return true
 }
