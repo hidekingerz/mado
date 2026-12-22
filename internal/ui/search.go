@@ -578,12 +578,21 @@ func (m Model) renderSearch(w, h int) string {
 
 	listH := h - searchHeaderRows
 	if s.query == "" && listH > 0 {
-		hint := " " + m.text.SearchHintNames
+		// What tab, enter and esc do is in the status bar; here is
+		// only what is said nowhere else, wrapped rather than cut (#90).
+		hint := m.text.SearchHintNames
 		if s.target == search.Contents {
-			hint = " " + m.text.SearchHintContents
+			hint = m.text.SearchHintContents
 		}
-		rows = append(rows, clip(m.styles.dimmed.Render(hint), w))
-		listH--
+		lines := indentWrapped(hint, 1, w)
+		lines = append(lines, indentWrapped(fmt.Sprintf(m.text.ScopeKeysF, searchAllFilesKey, searchDotfilesKey), 1, w)...)
+		for _, l := range lines {
+			if listH == 0 {
+				break
+			}
+			rows = append(rows, clip(m.styles.dimmed.Render(l), w))
+			listH--
+		}
 	} else if s.err != "" && listH > 0 {
 		rows = append(rows, clip(m.styles.dimmed.Render(" ⚠ "+termsafe.String(s.err)), w))
 		listH--

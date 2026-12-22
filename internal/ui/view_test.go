@@ -47,11 +47,13 @@ func TestStatusBarCutsThePathBeforeTheScrollPercent(t *testing.T) {
 	if !strings.Contains(bar, "%") || !strings.Contains(bar, "[READER]") {
 		t.Errorf("mode and scroll percent should survive a narrow bar: %q", bar)
 	}
-	if !strings.Contains(bar, "-name.md") {
-		t.Errorf("the file name end of the path should survive: %q", bar)
+	// The hints on the right are the same on every screen: they go
+	// before the file's name is cut into (#90).
+	if !strings.Contains(bar, "a-rather-long-file-name.md") {
+		t.Errorf("the file name should survive whole: %q", bar)
 	}
-	if !strings.Contains(bar, "quit") {
-		t.Errorf("right-hand hints should survive: %q", bar)
+	if strings.Contains(bar, "docs/guide/") {
+		t.Errorf("the directories are what a narrow bar cuts: %q", bar)
 	}
 }
 

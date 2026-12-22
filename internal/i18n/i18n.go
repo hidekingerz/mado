@@ -84,6 +84,7 @@ type Text struct {
 	SearchNames, SearchContents                   string // panel titles
 	TargetNames, TargetContents                   string // what tab switches to
 	SearchHintNames, SearchHintContents           string // under an empty query
+	ScopeKeysF                                    string // the keys for all files and for dotfiles
 	TabHintF                                      string // the other target
 	Searching, NoMatches, OneMatch                string
 	MatchesF, MatchesMoreF                        string // count
@@ -158,8 +159,9 @@ var en = Text{
 	SearchContents:     "Search contents",
 	TargetNames:        "names",
 	TargetContents:     "contents",
-	SearchHintNames:    "Type to search file names. tab switches to contents, enter opens, esc closes.",
-	SearchHintContents: "Type to search file contents. tab switches to names, enter opens, esc closes.",
+	SearchHintNames:    "Type to search file names.",
+	SearchHintContents: "Type to search file contents.",
+	ScopeKeysF:         "%s all files / markdown only · %s dotfiles",
 	TabHintF:           "tab: %s",
 	Searching:          "searching…",
 	NoMatches:          "no matches",
@@ -243,8 +245,9 @@ var ja = Text{
 	SearchContents:     "内容で検索",
 	TargetNames:        "名前",
 	TargetContents:     "内容",
-	SearchHintNames:    "入力してファイル名を検索。tab で内容検索に切替、enter で開く、esc で閉じる。",
-	SearchHintContents: "入力してファイルの内容を検索。tab で名前検索に切替、enter で開く、esc で閉じる。",
+	SearchHintNames:    "入力してファイル名を検索。",
+	SearchHintContents: "入力してファイルの内容を検索。",
+	ScopeKeysF:         "%s で全ファイル / Markdown のみ · %s でドットファイル",
 	TabHintF:           "tab: %s",
 	Searching:          "検索中…",
 	NoMatches:          "0 件",

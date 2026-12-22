@@ -13,11 +13,14 @@ import (
 	"github.com/hidekingerz/mado/internal/termsafe"
 )
 
-// settingsHeaderRows is the title and the blank line above the list;
-// settingsFooterRows the blank line and the description below it.
+// settingsHeaderRows is the title and the blank line above the list.
+// Below it come a blank line and the description of the selected
+// setting, on as many rows as the longest description needs at this
+// width — up to settingsFooterMax — so the list keeps its height as
+// the cursor moves (#90).
 const (
 	settingsHeaderRows = 2
-	settingsFooterRows = 2
+	settingsFooterMax  = 4
 )
 
 type settingsEdit int
@@ -119,7 +122,35 @@ func (m *Model) selectedSetting() (config.Field, bool) {
 }
 
 func (m *Model) settingsListHeight() int {
-	return maxInt(m.contentInnerHeight()-settingsHeaderRows-settingsFooterRows, 0)
+	h := m.contentInnerHeight()
+	return maxInt(h-settingsHeaderRows-m.settingsFooterRows(m.contentInnerWidth(), h), 0)
+}
+
+// settingsFooterRows is the height of the footer in a pane of w by h:
+// the blank line and the rows of the longest description.
+func (m *Model) settingsFooterRows(w, h int) int {
+	n := 1
+	for _, f := range m.settings.fields {
+		n = max(n, len(m.settingsFooterLines(f, w)))
+	}
+	// A short pane is for the list first.
+	limit := min(settingsFooterMax, max((h-settingsHeaderRows-1)/3, 1))
+	return 1 + min(n, limit)
+}
+
+// settingsFooterLines describes f in lines no wider than w: the
+// description and the default on one line when they fit, otherwise
+// the description wrapped and the default under it.
+func (m *Model) settingsFooterLines(f config.Field, w int) []string {
+	def := f.Default()
+	if def == "" {
+		def = m.text.Empty
+	}
+	desc := m.text.FieldDesc(f.Table, f.Key, f.Desc)
+	if one := " " + desc + "  ·  " + m.text.DefaultLabel + def; lipgloss.Width(one) <= w {
+		return []string{one}
+	}
+	return append(indentWrapped(desc, 1, w), indentWrapped(m.text.DefaultLabel+def, 1, w)...)
 }
 
 // moveSettingsCursor moves delta field rows, stepping over headings,
@@ -283,7 +314,8 @@ func (m Model) renderSettings(w, h int) string {
 			keyW = lw
 		}
 	}
-	listH := maxInt(h-settingsHeaderRows-settingsFooterRows, 0)
+	footerRows := m.settingsFooterRows(w, h)
+	listH := maxInt(h-settingsHeaderRows-footerRows, 0)
 	for i := 0; i < listH; i++ {
 		idx := s.off + i
 		if idx >= len(s.rows) {
@@ -292,8 +324,11 @@ func (m Model) renderSettings(w, h int) string {
 		}
 		rows = append(rows, m.renderSettingsRow(s.rows[idx], keyW, w, idx == s.cursor))
 	}
-	if len(rows)+settingsFooterRows <= h {
-		rows = append(rows, "", clip(m.renderSettingsFooter(w), w))
+	if len(rows)+footerRows <= h {
+		rows = append(rows, "")
+		for _, l := range m.renderSettingsFooter(w, footerRows-1) {
+			rows = append(rows, clip(l, w))
+		}
 	}
 	return strings.Join(rows, "\n")
 }
@@ -371,18 +406,22 @@ func renderSettingsPlainRow(name, value string, w int, style lipgloss.Style) str
 // in w columns. The description is cut short, never the default: a
 // clipped default would misreport what "default" means for a long
 // description.
-func (m Model) renderSettingsFooter(w int) string {
+// renderSettingsFooter describes the selected setting on at most
+// rows lines. One that still does not fit ends in an ellipsis.
+func (m Model) renderSettingsFooter(w, rows int) []string {
 	f, ok := m.selectedSetting()
-	if !ok {
-		return ""
+	if !ok || rows <= 0 {
+		return nil
 	}
-	def := f.Default()
-	if def == "" {
-		def = m.text.Empty
+	lines := m.settingsFooterLines(f, w)
+	if len(lines) > rows {
+		lines = lines[:rows]
+		lines[rows-1] = truncate(lines[rows-1], maxInt(w-1, 0)) + "…"
 	}
-	suffix := "  ·  " + m.text.DefaultLabel + def
-	desc := truncate(m.text.FieldDesc(f.Table, f.Key, f.Desc), maxInt(w-1-lipgloss.Width(suffix), 0))
-	return m.styles.dimmed.Render(" " + desc + suffix)
+	for i, l := range lines {
+		lines[i] = m.styles.dimmed.Render(l)
+	}
+	return lines
 }
 
 // settingsHint is the status bar's right side while the panel is
@@ -615,6 +654,8 @@ func (m *Model) commitSetting(f config.Field, change func(*config.Config) error)
 	m.settings.undo = &settingsUndo{field: f, value: prev}
 	m.statusMsg = ""
 	cmd := m.applyConfig(next)
+	// A change of language changes how tall the footer is.
+	m.clampSettings()
 	m.saveSetting(f)
 	return cmd, true
 }
