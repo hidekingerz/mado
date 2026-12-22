@@ -99,6 +99,9 @@ type Text struct {
 	LinksTitle, NoLinks, LinkMissing, OneLink     string
 	LinksF                                        string // count
 	LinksBarHint                                  string
+	MermaidTooWideF                               string // the diagram's width, the room there is
+	MermaidHideSidebarF                           string // the key; follows MermaidTooWideF
+	MermaidNotDrawn                               string
 
 	// Settings panel hints in the status bar.
 	HintApply, HintCapturing, HintPick, HintClose, HintUndo string
@@ -193,6 +196,10 @@ var en = Text{
 	LinksF:        "%d links",
 	LinksBarHint:  "enter open │ esc close ",
 
+	MermaidTooWideF:     "This diagram is %d columns wide and the pane has room for %d, so its source is shown.",
+	MermaidHideSidebarF: " %s hides the sidebar to make room.",
+	MermaidNotDrawn:     "mado cannot draw this diagram, so its source is shown.",
+
 	HintApply:     "enter apply │ esc cancel ",
 	HintCapturing: "press a key │ ctrl+c quit ",
 	HintPick:      "↑/↓ choose │ enter apply │ esc cancel ",
@@ -278,6 +285,10 @@ var ja = Text{
 	OneLink:       "1 件",
 	LinksF:        "%d 件",
 	LinksBarHint:  "enter 開く │ esc 閉じる ",
+
+	MermaidTooWideF:     "図の幅（%d 桁）がペインに表示できる幅（%d 桁）を超えるため、ソースを表示しています。",
+	MermaidHideSidebarF: "%s でサイドバーを隠すと収まります。",
+	MermaidNotDrawn:     "この図は描画できないため、ソースを表示しています。",
 
 	HintApply:     "enter 適用 │ esc 取消 ",
 	HintCapturing: "キーを押す │ ctrl+c 終了 ",

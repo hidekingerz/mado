@@ -103,7 +103,10 @@ sequence diagrams and ER diagrams, courtesy of
 Japanese and other wide text is fine in node and edge labels. Source
 mode shows the block as written. A diagram that cannot be drawn — a
 class or state diagram, say — or that is wider than the content pane,
-falls back to the source, so nothing is ever cut off or wrapped.
+falls back to the source, so nothing is ever cut off or wrapped. A
+line above the source says which of the two it was, with the widths
+when it is the width, and names the key that hides the sidebar when
+that would make room.
 Flowchart edge labels draw best in the `A -->|yes| B` form, and a
 decision node `B{…}` is drawn as a plain box. Only a fence written as
 ```` ```mermaid ```` at the
