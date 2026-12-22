@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
@@ -313,55 +314,67 @@ func (m Model) emptyTreeTitle() string {
 	}
 }
 
-// helpLines lays out the help overlay as lines no wider than w.
+// helpLines lays out the help overlay as lines no wider than w: the
+// keys in groups by what they act on, so one can be found without
+// reading the list from the top (#92). Where there is room, a group's
+// name stands to the left of its first key and the help is no taller
+// than the keys; in a narrow pane the name gets a row of its own.
 func (m Model) helpLines(w int) []string {
 	k := m.keys
-	rows := [][2]string{
-		{k.Up.Help().Key, k.Up.Help().Desc},
-		{k.Down.Help().Key, k.Down.Help().Desc},
-		{k.Open.Help().Key, k.Open.Help().Desc},
-		{k.Back.Help().Key, k.Back.Help().Desc},
-		{k.NextTab.Help().Key, k.NextTab.Help().Desc},
-		{k.PrevTab.Help().Key, k.PrevTab.Help().Desc},
-		{k.CloseTab.Help().Key, k.CloseTab.Help().Desc},
-		{k.ToggleSidebar.Help().Key, k.ToggleSidebar.Help().Desc},
-		{k.HalfPageDown.Help().Key, k.HalfPageDown.Help().Desc},
-		{k.HalfPageUp.Help().Key, k.HalfPageUp.Help().Desc},
-		{k.Top.Help().Key, k.Top.Help().Desc},
-		{k.Bottom.Help().Key, k.Bottom.Help().Desc},
-		{k.Reload.Help().Key, k.Reload.Help().Desc},
-		{k.ToggleMode.Help().Key, k.ToggleMode.Help().Desc},
-		{k.ToggleAllFiles.Help().Key, k.ToggleAllFiles.Help().Desc},
-		{k.ToggleHidden.Help().Key, k.ToggleHidden.Help().Desc},
-		{k.ToggleLineNums.Help().Key, k.ToggleLineNums.Help().Desc},
-		{k.CopyPath.Help().Key, k.CopyPath.Help().Desc},
-		{k.Links.Help().Key, k.Links.Help().Desc},
-		{k.Search.Help().Key, k.Search.Help().Desc},
-		{k.SearchContent.Help().Key, k.SearchContent.Help().Desc},
-		{k.Settings.Help().Key, k.Settings.Help().Desc},
-		{k.Help.Help().Key, k.Help.Help().Desc},
-		{k.Quit.Help().Key, k.Quit.Help().Desc},
+	groups := []struct {
+		title string
+		keys  []key.Binding
+	}{
+		{m.text.HelpMove, []key.Binding{k.Up, k.Down, k.HalfPageDown, k.HalfPageUp, k.Top, k.Bottom, k.Open, k.Back}},
+		{m.text.HelpTabs, []key.Binding{k.NextTab, k.PrevTab, k.CloseTab}},
+		{m.text.HelpView, []key.Binding{k.ToggleMode, k.ToggleLineNums, k.ToggleSidebar, k.Reload}},
+		{m.text.HelpFiles, []key.Binding{k.ToggleAllFiles, k.ToggleHidden, k.Search, k.SearchContent, k.Links, k.CopyPath}},
+		{m.text.HelpOther, []key.Binding{k.Settings, k.Help, k.Quit}},
 	}
-	keyW := 0
-	for _, r := range rows {
-		if lw := lipgloss.Width(r[0]); lw > keyW {
-			keyW = lw
+	titleW, keyW, descW := 0, 0, 0
+	for _, g := range groups {
+		titleW = max(titleW, lipgloss.Width(g.title))
+		for _, b := range g.keys {
+			keyW = max(keyW, lipgloss.Width(b.Help().Key))
+			descW = max(descW, lipgloss.Width(b.Help().Desc))
 		}
 	}
-	lines := []string{ansi.Truncate(m.styles.accent.Bold(true).Render(m.text.HelpTitle), w, "…"), ""}
+	// The column of group names, when every description still fits
+	// beside its key with that column in front.
+	indent := strings.Repeat(" ", 2)
+	beside := titleW+2+keyW+2+descW <= w
+	if beside {
+		indent = strings.Repeat(" ", titleW+2)
+	}
+	heading := lipgloss.NewStyle().Bold(true)
+
+	lines := []string{ansi.Truncate(m.styles.accent.Bold(true).Render(m.text.HelpTitle), w, "…")}
+	if beside {
+		lines = append(lines, "")
+	}
 	// A description that does not fit beside its key goes on its own
 	// lines, indented under the key, rather than wrapping from the
 	// pane's left edge (#74).
-	descCol := 2 + keyW + 2
-	for _, r := range rows {
-		key := m.styles.accent.Render(r[0])
-		if lipgloss.Width(r[1]) > w-descCol {
-			lines = append(lines, ansi.Truncate("  "+key, w, "…"))
-			lines = append(lines, indentWrapped(r[1], 4, w)...)
-			continue
+	descCol := len(indent) + keyW + 2
+	for _, g := range groups {
+		lead := indent
+		if beside {
+			lead = heading.Render(g.title) + strings.Repeat(" ", len(indent)-lipgloss.Width(g.title))
+		} else {
+			lines = append(lines, "", ansi.Truncate(heading.Render(g.title), w, "…"))
 		}
-		pad := strings.Repeat(" ", keyW-lipgloss.Width(r[0]))
-		lines = append(lines, "  "+key+pad+"  "+r[1])
+		for _, b := range g.keys {
+			name, desc := b.Help().Key, b.Help().Desc
+			label := m.styles.accent.Render(name)
+			if lipgloss.Width(desc) > w-descCol {
+				lines = append(lines, ansi.Truncate(lead+label, w, "…"))
+				lines = append(lines, indentWrapped(desc, len(indent)+2, w)...)
+			} else {
+				pad := strings.Repeat(" ", keyW-lipgloss.Width(name))
+				lines = append(lines, lead+label+pad+"  "+desc)
+			}
+			lead = indent
+		}
 	}
 	for _, para := range []string{m.text.HelpSearch, m.text.HelpMouse} {
 		lines = append(lines, "")
@@ -388,25 +401,36 @@ func indentWrapped(text string, indent, w int) []string {
 
 func (m Model) renderHelp(w, h int) string {
 	lines := m.helpLines(w)
+	place := lipgloss.Center
 	if len(lines) > h {
 		// Taller than the pane: show the window helpScroll points at,
 		// top-aligned so the block does not shift as it scrolls, with a
-		// cue on the last row that the help goes on (#73).
+		// row at the bottom saying that the help goes on and which key
+		// scrolls it (#73).
+		more := ansi.Truncate(fmt.Sprintf(m.text.HelpMoreF, m.keys.Down.Help().Key), w, "…")
+		end := ansi.Truncate(fmt.Sprintf(m.text.HelpEndF, m.keys.Up.Help().Key), w, "…")
 		body := h - 1
 		top := clampHelpScroll(m.helpScroll, len(lines), body)
-		cue := "↓ j/k"
+		cue := more
 		if top+body >= len(lines) {
-			cue = "↑ j/k"
+			cue = end
 		}
-		lines = append(lines[top:top+body:top+body], m.styles.dimmed.Render(cue))
-		block := lipgloss.NewStyle().Align(lipgloss.Left).Render(strings.Join(lines, "\n"))
-		return lipgloss.Place(w, h, lipgloss.Center, lipgloss.Top, block)
+		// The block is as wide as its widest row anywhere, not only
+		// among the rows on screen, or it would move sideways when a
+		// longer row scrolled in (#92). That takes both cues too.
+		lines = append(lines, more, end)
+		blockW := 0
+		for _, l := range lines {
+			blockW = max(blockW, lipgloss.Width(l))
+		}
+		lines = append(lines[top:top+body:top+body], padLine(m.styles.dimmed.Render(cue), blockW))
+		place = lipgloss.Top
 	}
 	// Place centers each line of a multi-line string on its own, which
 	// would scatter the key column; padding every line to the block's
 	// width first makes the block move as one.
 	block := lipgloss.NewStyle().Align(lipgloss.Left).Render(strings.Join(lines, "\n"))
-	return lipgloss.Place(w, h, lipgloss.Center, lipgloss.Center, block)
+	return lipgloss.Place(w, h, lipgloss.Center, place, block)
 }
 
 func clampHelpScroll(top, lines, h int) int {

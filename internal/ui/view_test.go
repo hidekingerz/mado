@@ -141,13 +141,131 @@ func TestClippedHelpShowsAScrollCue(t *testing.T) {
 	m := testModel(t, map[string]string{"a.md": "# A"})
 	m = update(t, m, tea.WindowSizeMsg{Width: 110, Height: 20})
 	m = update(t, m, keyRune('?'))
-	if !strings.Contains(ansi.Strip(m.render()), "↓ j/k") {
-		t.Error("the top of a clipped help should show a ↓ j/k cue")
+	// In words, with the keys as they are bound: "↓ j/k" left both
+	// that there is more and how to get there to be guessed (#92).
+	if out := ansi.Strip(m.render()); !strings.Contains(out, "↓ more below") || !strings.Contains(out, "down/j") {
+		t.Errorf("the top of a clipped help should say there is more and name the key:\n%s", out)
 	}
 	m = update(t, m, keyRune('G'))
 	out := ansi.Strip(m.render())
-	if !strings.Contains(out, "↑ j/k") || !strings.Contains(out, "Mouse:") {
-		t.Error("the end of a clipped help should show a ↑ j/k cue and the last line")
+	if !strings.Contains(out, "↑") || !strings.Contains(out, "up/k") || !strings.Contains(out, "Mouse:") {
+		t.Errorf("the end of a clipped help should name the key that scrolls back, under the last line:\n%s", out)
+	}
+}
+
+// columnOf is the screen column at which sub starts, on the first row
+// of the screen that has it.
+func columnOf(t *testing.T, m Model, sub string) int {
+	t.Helper()
+	for _, l := range strings.Split(ansi.Strip(m.render()), "\n") {
+		if i := strings.Index(l, sub); i >= 0 {
+			return ansi.StringWidth(l[:i])
+		}
+	}
+	t.Fatalf("%q is not on screen:\n%s", sub, ansi.Strip(m.render()))
+	return 0
+}
+
+// The help is centered as a block. Centering only the rows on screen
+// moved the whole block sideways when a longer row scrolled in (#92).
+func TestHelpDoesNotShiftSidewaysWhenScrolled(t *testing.T) {
+	m := testModel(t, map[string]string{"a.md": "# A"})
+	m = update(t, m, tea.WindowSizeMsg{Width: 110, Height: 32})
+	m = update(t, m, keyRune('?'))
+	top := columnOf(t, m, "toggle sidebar")
+
+	m = update(t, m, keyRune('G'))
+
+	if end := columnOf(t, m, "toggle sidebar"); end != top {
+		t.Errorf("\"toggle sidebar\" is at column %d at the top of the help and %d at its end", top, end)
+	}
+}
+
+// helpRows is the help as plain rows, without the space around them.
+func helpRows(m Model) []string {
+	var rows []string
+	for _, l := range m.helpLines(m.contentInnerWidth()) {
+		rows = append(rows, strings.TrimSpace(ansi.Strip(l)))
+	}
+	return rows
+}
+
+// rowWith is the index of the first help row for which match is true.
+func rowWith(t *testing.T, rows []string, what string, match func(string) bool) int {
+	t.Helper()
+	for i, r := range rows {
+		if match(r) {
+			return i
+		}
+	}
+	t.Fatalf("the help has no row %s:\n%s", what, strings.Join(rows, "\n"))
+	return -1
+}
+
+// Twenty-four keys in one run have to be read from the top to find
+// one. They are grouped by what they act on (#92). Where the pane is
+// wide enough the group's name stands beside its first key, so the
+// help is no taller than the plain list was.
+func TestWideHelpNamesEachGroupBesideItsFirstKey(t *testing.T) {
+	m := testModel(t, map[string]string{"a.md": "# A"})
+	rows := helpRows(m)
+	for _, c := range []struct{ group, first, last string }{
+		{"Move", "up/k", "focus sidebar"},
+		{"Tabs", "tab/]", "close tab"},
+		{"View", "m ", "reload"},
+		{"Files", "a ", "copy file path"},
+		{"Other", ",", "quit"},
+	} {
+		head := rowWith(t, rows, "starting with "+c.group, func(r string) bool { return strings.HasPrefix(r, c.group+" ") })
+		if !strings.Contains(rows[head], " "+c.first) {
+			t.Errorf("the %s row should hold the group's first key, %q: %q", c.group, c.first, rows[head])
+		}
+		last := rowWith(t, rows, "ending in "+c.last, func(r string) bool { return strings.HasSuffix(r, c.last) })
+		if last < head {
+			t.Errorf("%q (row %d) should come under %s (row %d)", c.last, last, c.group, head)
+		}
+	}
+	// One row for the title, one blank, one per key: naming the groups
+	// costs no rows.
+	quit := rowWith(t, rows, "ending in quit", func(r string) bool { return strings.HasSuffix(r, "quit") })
+	if quit != 2+24-1 {
+		t.Errorf("the last key is on row %d, want row 25 as in the ungrouped list:\n%s", quit, strings.Join(rows, "\n"))
+	}
+}
+
+// In a narrow pane there is no room for the group's name beside the
+// keys; it gets a row of its own, set off from the group above.
+func TestNarrowHelpPutsEachGroupUnderAHeading(t *testing.T) {
+	m := testModel(t, map[string]string{"a.md": "# A"})
+	m = update(t, m, tea.WindowSizeMsg{Width: 60, Height: 40})
+	rows := helpRows(m)
+	prev := -1
+	for _, group := range []string{"Move", "Tabs", "View", "Files", "Other"} {
+		i := rowWith(t, rows, "that is "+group, func(r string) bool { return r == group })
+		if i <= prev {
+			t.Errorf("%s is on row %d, want it below row %d", group, i, prev)
+		}
+		if rows[i-1] != "" {
+			t.Errorf("no blank row above the heading %s", group)
+		}
+		prev = i
+	}
+}
+
+func TestJapaneseHelpHasItsHeadingsAndCue(t *testing.T) {
+	m := japaneseModel(t, map[string]string{"a.md": "# A"})
+	m = update(t, m, tea.WindowSizeMsg{Width: 60, Height: 20})
+	m = update(t, m, keyRune('?'))
+	out := ansi.Strip(m.render())
+	for _, want := range []string{"移動", "続きがあります"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("help lacks %q:\n%s", want, out)
+		}
+	}
+	for _, l := range strings.Split(out, "\n") {
+		if w := ansi.StringWidth(l); w > 60 {
+			t.Errorf("a help row is %d columns wide in a 60-column terminal: %q", w, l)
+		}
 	}
 }
 

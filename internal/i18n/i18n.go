@@ -67,6 +67,10 @@ type Text struct {
 
 	// Help screen.
 	HelpTitle, HelpSearch, HelpMouse string
+	// Headings of the groups of keys.
+	HelpMove, HelpTabs, HelpView, HelpFiles, HelpOther string
+	// The last row of a help taller than its pane; the key that scrolls.
+	HelpMoreF, HelpEndF string
 
 	// Welcome screen and the empty sidebar.
 	Tagline, Welcome                              string
@@ -134,6 +138,13 @@ var en = Text{
 	KeyLinks: "open a link in the file",
 
 	HelpTitle:  "Keyboard shortcuts",
+	HelpMove:   "Move",
+	HelpTabs:   "Tabs",
+	HelpView:   "View",
+	HelpFiles:  "Files",
+	HelpOther:  "Other",
+	HelpMoreF:  "↓ more below — %s scrolls",
+	HelpEndF:   "↑ %s scrolls back up",
 	HelpSearch: "Search: type to filter, tab switches names/contents,\n↑/↓ select, enter opens, esc closes.\nctrl+a all files / markdown only, ctrl+d dotfiles.",
 	HelpMouse:  "Mouse: click to select/open, wheel to scroll,\nclick a tab to switch, ✕ to close.",
 
@@ -224,6 +235,13 @@ var ja = Text{
 	KeyLinks: "ファイル内のリンクを開く",
 
 	HelpTitle:  "キー操作",
+	HelpMove:   "移動",
+	HelpTabs:   "タブ",
+	HelpView:   "表示",
+	HelpFiles:  "ファイル",
+	HelpOther:  "その他",
+	HelpMoreF:  "↓ 続きがあります（%s でスクロール）",
+	HelpEndF:   "↑ %s で上へ戻ります",
 	HelpSearch: "検索: 入力で絞り込み、tab で名前 / 内容を切替、\n↑/↓ で選択、enter で開く、esc で閉じる。\nctrl+a で全ファイル / Markdown のみ、ctrl+d でドットファイル。",
 	HelpMouse:  "マウス: クリックで選択 / 開く、ホイールでスクロール、\nタブをクリックで切替、✕ で閉じる。",
 
