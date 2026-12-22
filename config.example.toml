@@ -29,7 +29,10 @@ default_mode = "reader"
 # Chroma style for source mode and non-markdown files ("monokai",
 # "github", "dracula", …). Unset = chosen automatically from `style`.
 # source_style = "monokai"
-# UI colors (hex or ANSI 0-255).
+# UI colors (hex or ANSI 0-255). dir_color and file_color are picked for
+# a dark terminal: left at these defaults, they are swapped for darker
+# ones (#1E66F5, #1E1E2E) when the terminal's background is light or
+# style = "light". Any other value is used as it is.
 accent_color = "#7C6AEF"   # focused borders, active tab, selection
 border_color = "#585B70"   # unfocused pane borders
 dir_color = "#89B4FA"      # directory names in the sidebar

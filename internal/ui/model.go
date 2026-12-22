@@ -221,7 +221,7 @@ func New(cfg config.Config, rootDir string, initialFiles []string) (Model, error
 		profile:     profile,
 		darkBG:      darkBG,
 		bgKnown:     bgKnown,
-		styles:      newStyles(cfg.Theme),
+		styles:      newStyles(cfg.Theme, lightUI(style, darkBG)),
 	}
 	m.items = filetree.Flatten(m.root)
 	if cfg.General.Watch {
