@@ -478,15 +478,34 @@ func (m Model) renderStatusBar() string {
 	// path and suffix carry names from disk and error messages.
 	path = termsafe.String(path)
 	suffix = termsafe.String(suffix)
-	right := m.keys.Help.Help().Key + " " + m.text.BarHelp + " │ " + m.keys.Quit.Help().Key + " " + m.text.BarQuit + " "
+	// The right side, in the forms it can take from most to least
+	// room. A panel's hint says how to use what is on screen and stays
+	// whole; the help and quit hints are the same on every screen, so
+	// they give way — quit first — before the file's name does (#90).
+	help := m.keys.Help.Help().Key + " " + m.text.BarHelp
+	rights := []string{help + " │ " + m.keys.Quit.Help().Key + " " + m.text.BarQuit + " ", help + " ", ""}
 	if m.search.open {
-		right = fmt.Sprintf(m.text.SearchBarHintF, m.targetName(m.search.target.Toggle()))
+		rights = []string{fmt.Sprintf(m.text.SearchBarHintF, m.targetName(m.search.target.Toggle()))}
 	}
 	if m.links.open {
-		right = m.text.LinksBarHint
+		rights = []string{m.text.LinksBarHint}
 	}
 	if m.settings.open {
-		right = m.settingsHint()
+		rights = []string{m.settingsHint()}
+	}
+	// What the left side should still show: the tags, the name at the
+	// end of the path, and what follows the path.
+	name := path
+	if b := baseName(path); b != path {
+		name = "…" + b
+	}
+	need := lipgloss.Width(prefix) + lipgloss.Width(name) + lipgloss.Width(suffix)
+	right := rights[len(rights)-1]
+	for _, r := range rights {
+		if need+1+lipgloss.Width(r) <= m.width {
+			right = r
+			break
+		}
 	}
 
 	room := m.width - lipgloss.Width(right) - 1 - lipgloss.Width(prefix) - lipgloss.Width(suffix)
