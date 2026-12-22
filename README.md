@@ -293,6 +293,9 @@ is refused with a note in the status bar and nothing changes.
 | `?`                | help                            |
 | `q`/`ctrl+c`       | quit                            |
 
+`esc`/`h` moves the focus to the sidebar; `tab` or `shift+tab` brings
+it back to the file, even when only one tab is open.
+
 ## Configuration
 
 mado reads `$XDG_CONFIG_HOME/mado/config.toml` (default

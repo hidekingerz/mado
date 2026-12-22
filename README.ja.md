@@ -185,6 +185,8 @@ herdr 0.8.0 以降と、`PATH` 上の mado v1.2.0 以降が必要です。対応
 | `?`                | ヘルプ                            |
 | `q`/`ctrl+c`       | 終了                              |
 
+`esc`/`h` でフォーカスがサイドバーへ移ります。`tab` か `shift+tab` で本文へ戻ります。開いているタブが 1 つだけでも戻れます。
+
 ## 設定
 
 mado は `$XDG_CONFIG_HOME/mado/config.toml`（既定では
