@@ -1083,3 +1083,39 @@ func TestPlainTextTabSaysText(t *testing.T) {
 		t.Errorf("m on a plain text tab should explain itself: %q", m.renderStatusBar())
 	}
 }
+
+// With one tab there is nothing for tab to switch to, but it is still
+// the way back from the sidebar to the file (#87).
+func TestTabKeyWithOneTabFocusesTheContent(t *testing.T) {
+	for _, k := range []tea.KeyPressMsg{
+		{Code: tea.KeyTab},
+		{Code: tea.KeyTab, Mod: tea.ModShift},
+	} {
+		m := testModel(t, map[string]string{"a.md": "# A", "b.md": "# B", "c.md": "# C"}, "b.md")
+		m = update(t, m, esc())
+		m = update(t, m, keyRune('k'))
+		if m.focus != focusSidebar || cursorName(m) != "a.md" {
+			t.Fatalf("setup: focus = %v, cursor on %q; want the sidebar, on a.md", m.focus, cursorName(m))
+		}
+
+		m = update(t, m, k)
+
+		if m.focus != focusContent {
+			t.Errorf("%s: focus = %v, want the content pane", k.String(), m.focus)
+		}
+		m = update(t, m, keyRune('j'))
+		if cursorName(m) != "a.md" {
+			t.Errorf("%s: j moved the sidebar cursor to %q; it should scroll the file", k.String(), cursorName(m))
+		}
+	}
+}
+
+func TestTabKeyWithNoTabStaysInTheSidebar(t *testing.T) {
+	m := testModel(t, map[string]string{"a.md": "# A"})
+
+	m = update(t, m, tea.KeyPressMsg{Code: tea.KeyTab})
+
+	if m.focus != focusSidebar {
+		t.Errorf("focus = %v with nothing open, want the sidebar", m.focus)
+	}
+}

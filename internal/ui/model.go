@@ -752,7 +752,13 @@ func (m *Model) closeTab(i int) {
 }
 
 func (m *Model) switchTab(delta int) {
-	if len(m.tabs) < 2 {
+	if len(m.tabs) == 0 {
+		return
+	}
+	if len(m.tabs) == 1 {
+		// Nothing to switch to, but the key still means "the file":
+		// it is the way back from the sidebar (#87).
+		m.focus = focusContent
 		return
 	}
 	m.active = (m.active + delta + len(m.tabs)) % len(m.tabs)
