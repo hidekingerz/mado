@@ -91,6 +91,8 @@ func (m *Model) closeSettings() {
 	}
 	m.settings.open = false
 	m.settings.editing = editNone
+	// Why a value was refused is no use once the panel is gone (#85).
+	m.statusMsg = ""
 	m.restoreFocus(m.settings.prevFocus)
 }
 
@@ -511,6 +513,7 @@ func (m Model) handleSettingsPickKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "esc":
 		s.editing = editNone
+		m.statusMsg = ""
 	case "up", "k", "left", "ctrl+p":
 		s.pick = (s.pick - 1 + n) % n
 	case "down", "j", "right", "ctrl+n":
@@ -566,7 +569,9 @@ func (m Model) handleSettingsTextKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	s := &m.settings
 	switch msg.String() {
 	case "esc":
+		// The value that was refused goes with the edit (#85).
 		s.editing = editNone
+		m.statusMsg = ""
 	case "enter":
 		f, ok := m.selectedSetting()
 		if !ok {

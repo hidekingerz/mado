@@ -432,8 +432,8 @@ func (m Model) renderStatusBar() string {
 		// The panel's title row names the config file (#82); the bar
 		// has room for the reason a change was rejected or not saved.
 		switch {
-		case m.statusMsg != "":
-			suffix = "⚠ " + m.statusMsg
+		case m.warning() != "":
+			suffix = "⚠ " + m.warning()
 		case m.configPath == "":
 			suffix = m.text.NotSaved
 		}
@@ -460,8 +460,8 @@ func (m Model) renderStatusBar() string {
 		} else {
 			path = tildePath(m.root.Path)
 		}
-		if m.statusMsg != "" {
-			suffix += "  ⚠ " + m.statusMsg
+		if w := m.warning(); w != "" {
+			suffix += "  ⚠ " + w
 		}
 		if m.notice != "" {
 			suffix += "  " + m.notice
@@ -502,6 +502,18 @@ func (m Model) renderStatusBar() string {
 	}
 	line := left + strings.Repeat(" ", gap) + right
 	return m.styles.status.Render(padLine(line, m.width))
+}
+
+// warning is what the status bar warns about: the last action if it
+// went wrong, otherwise watching being off although it was asked for.
+func (m Model) warning() string {
+	if m.statusMsg != "" {
+		return m.statusMsg
+	}
+	if m.watchErr != "" {
+		return m.text.WatchDisabled + m.watchErr
+	}
+	return ""
 }
 
 // displayPath names a file relative to the root when it sits under it,

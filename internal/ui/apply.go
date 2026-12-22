@@ -100,13 +100,17 @@ func (m *Model) applyConfig(next config.Config) tea.Cmd {
 		m.layoutTabs()
 	}
 	var cmd tea.Cmd
+	if !next.General.Watch {
+		m.watchErr = ""
+	}
 	switch {
 	case next.General.Watch && m.watcher == nil:
 		w, err := watch.New(watch.DefaultDebounce)
 		if err != nil {
-			m.statusMsg = m.text.WatchDisabled + err.Error()
+			m.watchErr = err.Error()
 		} else {
 			m.watcher = w
+			m.watchErr = ""
 			m.syncWatch()
 			cmd = waitForChange(w)
 		}
