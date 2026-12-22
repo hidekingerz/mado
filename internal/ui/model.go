@@ -865,7 +865,13 @@ func (m *Model) ensureRendered(t *tab) {
 	} else {
 		src := joinCJKSoftBreaks(t.raw)
 		if m.cfg.General.Mermaid {
-			src = renderMermaidBlocks(src, w-2)
+			note := &mermaidNote{text: m.text}
+			if keys := m.keys.ToggleSidebar.Keys(); m.sidebar && len(keys) > 0 {
+				// Without the sidebar the pane is the terminal less
+				// its border, wrapped two columns short as it is here.
+				note.wideWidth, note.sidebarKey = m.width-2-2, keys[0]
+			}
+			src = renderMermaidBlocks(src, w-2, note)
 		}
 		r, err := newRenderer(m.style)
 		if err == nil {
