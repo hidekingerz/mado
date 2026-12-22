@@ -328,6 +328,12 @@ next_tab = ["tab", "]"]
 # … any action from config.example.toml
 ```
 
+The default `dir_color` and `file_color` are picked for a dark
+terminal. On a light one — as the terminal reports it under
+`style = "auto"`, or with `style = "light"` — values left at those
+defaults are swapped for darker ones, so the sidebar stays readable; a
+color you set yourself is used as it is.
+
 ## License
 
 [Apache-2.0](LICENSE)
