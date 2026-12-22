@@ -57,6 +57,14 @@ func (m *Model) searchOptions() search.Options {
 	}
 }
 
+// The keys that change what a search looks through from inside the
+// panel. a and . do it everywhere else, but there they are letters of
+// the query; these cannot be typed, and they keep the query (#88).
+const (
+	searchAllFilesKey = "ctrl+a"
+	searchDotfilesKey = "ctrl+d"
+)
+
 // openSearch shows the panel for target. A query left from last time
 // (esc clears it; opening a result does not) is searched again, so the
 // list never shows results from before the tree changed.
@@ -161,6 +169,12 @@ func (m Model) handleSearchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.moveSearchCursor(len(m.search.results))
 	case "tab":
 		return m, m.openSearch(m.search.target.Toggle())
+	case searchAllFilesKey:
+		m.toggleAllFiles()
+		return m, m.runSearch()
+	case searchDotfilesKey:
+		m.toggleHidden()
+		return m, m.runSearch()
 	default:
 		if next, ok := editPrompt(m.search.query, msg); ok && next != m.search.query {
 			m.search.query = next
@@ -501,6 +515,20 @@ func (m Model) targetName(t search.Target) string {
 }
 
 // searchSummary describes the state of the result list in a few words.
+// searchScope names the files a search looks through, which is what
+// the sidebar could list.
+func (m Model) searchScope() string {
+	switch o := m.treeOpts; {
+	case o.ShowAllFiles && o.ShowHidden:
+		return m.text.ScopeNameAllDot
+	case o.ShowAllFiles:
+		return m.text.ScopeNameAll
+	case o.ShowHidden:
+		return m.text.ScopeNameMarkdownDot
+	}
+	return m.text.ScopeNameMarkdown
+}
+
 func (m Model) searchSummary() string {
 	s := m.search
 	switch {
@@ -527,10 +555,14 @@ func (m Model) renderSearch(w, h int) string {
 	if s.target == search.Contents {
 		heading = m.text.SearchContents
 	}
+	// The count comes before the scope, so it is the scope that a
+	// narrow pane cuts.
 	title := m.styles.accent.Bold(true).Render(heading)
+	detail := m.searchScope()
 	if sum := m.searchSummary(); sum != "" {
-		title += "  " + m.styles.dimmed.Render(sum)
+		detail = sum + " · " + detail
 	}
+	title += "  " + m.styles.dimmed.Render(detail)
 	hint := m.styles.dimmed.Render(fmt.Sprintf(m.text.TabHintF, m.targetName(s.target.Toggle())))
 	gap := w - 1 - lipgloss.Width(title) - lipgloss.Width(hint)
 	if gap < 1 {
@@ -590,7 +622,6 @@ func (m Model) renderSearch(w, h int) string {
 // the other kind of search (#78).
 func (m Model) emptySearchLines(w int) []string {
 	s := m.search
-	k := m.keys
 	q := termsafe.String(s.query)
 	head := fmt.Sprintf(m.text.NoMatchNamesF, q)
 	if s.target == search.Contents {
@@ -598,10 +629,10 @@ func (m Model) emptySearchLines(w int) []string {
 	}
 	notes := []string{}
 	if !m.treeOpts.ShowAllFiles {
-		notes = append(notes, fmt.Sprintf(m.text.ScopeMarkdownF, firstKey(k.ToggleAllFiles)))
+		notes = append(notes, fmt.Sprintf(m.text.ScopeMarkdownF, searchAllFilesKey))
 	}
 	if !m.treeOpts.ShowHidden {
-		notes = append(notes, fmt.Sprintf(m.text.ScopeHiddenF, firstKey(k.ToggleHidden)))
+		notes = append(notes, fmt.Sprintf(m.text.ScopeHiddenF, searchDotfilesKey))
 	}
 	if ex := m.cfg.Search.Exclude; len(ex) > 0 {
 		notes = append(notes, fmt.Sprintf(m.text.ScopeExcludeF, strings.Join(ex, ", ")))
@@ -619,14 +650,6 @@ func (m Model) emptySearchLines(w int) []string {
 		}
 	}
 	return out
-}
-
-// firstKey names the first key bound to b, as the help shows it.
-func firstKey(b key.Binding) string {
-	if keys := b.Keys(); len(keys) > 0 {
-		return keys[0]
-	}
-	return "?"
 }
 
 func (m Model) renderSearchRow(r search.Match, numW, w int, selected bool) string {

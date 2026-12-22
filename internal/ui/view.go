@@ -426,6 +426,14 @@ func (m Model) renderStatusBar() string {
 	if m.watcher != nil {
 		prefix += "[WATCH] "
 	}
+	// What a and . have switched on: it decides what the tree lists
+	// and what a search looks through, and nothing else shows it (#88).
+	if m.treeOpts.ShowAllFiles {
+		prefix += "[ALL] "
+	}
+	if m.treeOpts.ShowHidden {
+		prefix += "[DOTFILES] "
+	}
 	var path, suffix string
 	if m.settings.open {
 		prefix += "[SETTINGS]  "

@@ -4,7 +4,8 @@
 // names, setting keys) stay as they are in every language, so what the
 // screen says matches what the config file and the README say. So do
 // the mode tags at the left of the status bar ([READER], [SOURCE],
-// [WATCH], [SEARCH NAMES], [SEARCH CONTENTS], [LINKS], [SETTINGS]):
+// [WATCH], [ALL], [DOTFILES], [SEARCH NAMES], [SEARCH CONTENTS],
+// [LINKS], [SETTINGS]):
 // they name a mode the way the README and issues do, like a key name,
 // and a tag reads the same on every machine (#80).
 package i18n
@@ -88,6 +89,8 @@ type Text struct {
 	MatchesF, MatchesMoreF                        string // count
 	NoMatchNamesF, NoMatchContentsF               string // query
 	ScopeMarkdownF, ScopeHiddenF                  string // the key that widens the search
+	ScopeNameMarkdown, ScopeNameMarkdownDot       string // what a search looks through, in the panel's header
+	ScopeNameAll, ScopeNameAllDot                 string
 	ScopeExcludeF                                 string // the excluded patterns
 	TrySwitchF                                    string // the other target
 	DirNoMarkdown, DirEmpty                       string // under an expanded directory with nothing to show
@@ -127,7 +130,7 @@ var en = Text{
 	KeyLinks: "open a link in the file",
 
 	HelpTitle:  "Keyboard shortcuts",
-	HelpSearch: "Search: type to filter, tab switches names/contents,\n↑/↓ select, enter opens, esc closes.",
+	HelpSearch: "Search: type to filter, tab switches names/contents,\n↑/↓ select, enter opens, esc closes.\nctrl+a all files / markdown only, ctrl+d dotfiles.",
 	HelpMouse:  "Mouse: click to select/open, wheel to scroll,\nclick a tab to switch, ✕ to close.",
 
 	Tagline:            " tui markdown viewer",
@@ -162,25 +165,31 @@ var en = Text{
 	NoMatches:          "no matches",
 	NoMatchNamesF:      "No file name contains \"%s\".",
 	NoMatchContentsF:   "No file contains \"%s\".",
-	ScopeMarkdownF:     "Only markdown files are searched (esc, then %s, for all files).",
-	ScopeHiddenF:       "Dotfiles are left out (esc, then %s, to include them).",
-	ScopeExcludeF:      "Skipped (search.exclude): %s",
-	TrySwitchF:         "tab searches %s instead.",
-	DirNoMarkdown:      "(no markdown files)",
-	DirEmpty:           "(empty)",
-	OneMatch:           "1 match",
-	MatchesF:           "%d matches",
-	MatchesMoreF:       "%d+ matches",
-	SettingsTitle:      "Settings",
-	PressAKey:          "press a key…",
-	Empty:              "(empty)",
-	DefaultLabel:       "default: ",
-	LinksTitle:         "Links",
-	NoLinks:            "no local links in this file",
-	LinkMissing:        "not found",
-	OneLink:            "1 link",
-	LinksF:             "%d links",
-	LinksBarHint:       "enter open │ esc close ",
+	ScopeMarkdownF:     "Only markdown files are searched (%s for all files).",
+	ScopeHiddenF:       "Dotfiles are left out (%s to include them).",
+
+	ScopeNameMarkdown:    "markdown only",
+	ScopeNameMarkdownDot: "markdown + dotfiles",
+	ScopeNameAll:         "all files",
+	ScopeNameAllDot:      "all files + dotfiles",
+
+	ScopeExcludeF: "Skipped (search.exclude): %s",
+	TrySwitchF:    "tab searches %s instead.",
+	DirNoMarkdown: "(no markdown files)",
+	DirEmpty:      "(empty)",
+	OneMatch:      "1 match",
+	MatchesF:      "%d matches",
+	MatchesMoreF:  "%d+ matches",
+	SettingsTitle: "Settings",
+	PressAKey:     "press a key…",
+	Empty:         "(empty)",
+	DefaultLabel:  "default: ",
+	LinksTitle:    "Links",
+	NoLinks:       "no local links in this file",
+	LinkMissing:   "not found",
+	OneLink:       "1 link",
+	LinksF:        "%d links",
+	LinksBarHint:  "enter open │ esc close ",
 
 	HintApply:     "enter apply │ esc cancel ",
 	HintCapturing: "press a key │ ctrl+c quit ",
@@ -206,7 +215,7 @@ var ja = Text{
 	KeyLinks: "ファイル内のリンクを開く",
 
 	HelpTitle:  "キー操作",
-	HelpSearch: "検索: 入力で絞り込み、tab で名前 / 内容を切替、\n↑/↓ で選択、enter で開く、esc で閉じる。",
+	HelpSearch: "検索: 入力で絞り込み、tab で名前 / 内容を切替、\n↑/↓ で選択、enter で開く、esc で閉じる。\nctrl+a で全ファイル / Markdown のみ、ctrl+d でドットファイル。",
 	HelpMouse:  "マウス: クリックで選択 / 開く、ホイールでスクロール、\nタブをクリックで切替、✕ で閉じる。",
 
 	Tagline:            " TUI Markdown ビューア",
@@ -241,25 +250,31 @@ var ja = Text{
 	NoMatches:          "0 件",
 	NoMatchNamesF:      "「%s」を名前に含むファイルはありません。",
 	NoMatchContentsF:   "「%s」を含むファイルはありません。",
-	ScopeMarkdownF:     "Markdown ファイルだけを探しています（esc のあと %s ですべてのファイル）。",
-	ScopeHiddenF:       "ドットファイルは対象外です（esc のあと %s で含める）。",
-	ScopeExcludeF:      "除外（search.exclude）: %s",
-	TrySwitchF:         "tab で%s検索に切り替え。",
-	DirNoMarkdown:      "（Markdown ファイルなし）",
-	DirEmpty:           "（空）",
-	OneMatch:           "1 件",
-	MatchesF:           "%d 件",
-	MatchesMoreF:       "%d 件以上",
-	SettingsTitle:      "設定",
-	PressAKey:          "キーを押してください…",
-	Empty:              "（空）",
-	DefaultLabel:       "既定値: ",
-	LinksTitle:         "リンク",
-	NoLinks:            "このファイルにローカルリンクはありません",
-	LinkMissing:        "見つかりません",
-	OneLink:            "1 件",
-	LinksF:             "%d 件",
-	LinksBarHint:       "enter 開く │ esc 閉じる ",
+	ScopeMarkdownF:     "Markdown ファイルだけを探しています（%s ですべてのファイル）。",
+	ScopeHiddenF:       "ドットファイルは対象外です（%s で含める）。",
+
+	ScopeNameMarkdown:    "Markdown のみ",
+	ScopeNameMarkdownDot: "Markdown ＋ ドットファイル",
+	ScopeNameAll:         "全ファイル",
+	ScopeNameAllDot:      "全ファイル ＋ ドットファイル",
+
+	ScopeExcludeF: "除外（search.exclude）: %s",
+	TrySwitchF:    "tab で%s検索に切り替え。",
+	DirNoMarkdown: "（Markdown ファイルなし）",
+	DirEmpty:      "（空）",
+	OneMatch:      "1 件",
+	MatchesF:      "%d 件",
+	MatchesMoreF:  "%d 件以上",
+	SettingsTitle: "設定",
+	PressAKey:     "キーを押してください…",
+	Empty:         "（空）",
+	DefaultLabel:  "既定値: ",
+	LinksTitle:    "リンク",
+	NoLinks:       "このファイルにローカルリンクはありません",
+	LinkMissing:   "見つかりません",
+	OneLink:       "1 件",
+	LinksF:        "%d 件",
+	LinksBarHint:  "enter 開く │ esc 閉じる ",
 
 	HintApply:     "enter 適用 │ esc 取消 ",
 	HintCapturing: "キーを押す │ ctrl+c 終了 ",
