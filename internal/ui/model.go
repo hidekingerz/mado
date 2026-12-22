@@ -137,8 +137,9 @@ type Model struct {
 	configPath   string               // where the settings panel saves; "" = nowhere
 	showLineNums bool                 // vi :set nu for source-rendered content
 	showHelp     bool
-	helpScroll   int // first help line shown when the help is taller than the pane
-	statusMsg    string
+	helpScroll   int        // first help line shown when the help is taller than the pane
+	statusMsg    string     // warns about the last action; gone on the next key
+	watchErr     string     // why watching is off although it was asked for; "" = it is not
 	text         *i18n.Text // mado's own words, in general.language
 	notice       string     // confirms an action; not a warning, gone on the next key
 
@@ -228,7 +229,7 @@ func New(cfg config.Config, rootDir string, initialFiles []string) (Model, error
 		if err != nil {
 			// Auto-reload is a convenience; losing it should not stop
 			// mado from opening the files.
-			m.statusMsg = m.text.WatchDisabled + err.Error()
+			m.watchErr = err.Error()
 		} else {
 			m.watcher = w
 		}
@@ -417,6 +418,9 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		return m.handleSettingsKey(msg)
 	}
+	// A warning is about the key before this one (#85). The settings
+	// panel keeps its own until the edit it is about ends.
+	m.statusMsg = ""
 	// While the search prompt has the keyboard, typed characters are
 	// the query — "q" included. Only a quit key that cannot be typed
 	// (ctrl+c) still quits.
@@ -520,8 +524,6 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		// plain text tab looks the same either way: say so (#48).
 		if t := m.activeTab(); t != nil && !filetree.IsMarkdown(t.path) {
 			m.statusMsg = m.text.NoReaderView + m.mode.String()
-		} else if strings.HasPrefix(m.statusMsg, m.text.NoReaderView) {
-			m.statusMsg = ""
 		}
 		m.ensureRendered(m.activeTab())
 	case key.Matches(msg, k.ToggleAllFiles):
