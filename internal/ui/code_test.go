@@ -1,9 +1,11 @@
 package ui
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -285,13 +287,18 @@ func TestCodePanelRowsFitThePane(t *testing.T) {
 	m := testModel(t, map[string]string{"a.md": "```sh\n" + long + "\n```\n"}, "a.md")
 	m = update(t, m, tea.WindowSizeMsg{Width: 60, Height: 20})
 	m = update(t, m, codeKey())
-	w := m.contentInnerWidth()
-	for _, l := range strings.Split(m.renderCode(w, m.contentInnerHeight()), "\n") {
-		if lw := lipgloss.Width(l); lw > w {
-			t.Errorf("a row is %d wide in a pane of %d: %q", lw, w, ansi.Strip(l))
+	rowsFit := func(when string) {
+		t.Helper()
+		w := m.contentInnerWidth()
+		for _, l := range strings.Split(m.renderCode(w, m.contentInnerHeight()), "\n") {
+			if lw := lipgloss.Width(l); lw > w {
+				t.Errorf("%s: a row is %d wide in a pane of %d: %q", when, lw, w, ansi.Strip(l))
+			}
 		}
 	}
+	rowsFit("long row not selected")
 	m = update(t, m, down())
+	rowsFit("long row selected")
 	_, cmd := updateCmd(t, m, enter())
 	runCopy(t, cmd)
 	if want := []string{long}; !reflect.DeepEqual(*copied, want) {
@@ -425,5 +432,93 @@ func TestCodePanelDrawsAVeryLongLine(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("drawing the panel took over 5 seconds")
+	}
+}
+
+func TestCodePanelWheelKeepsTheCursorOnScreen(t *testing.T) {
+	copied := stubClipboard(t)
+	var long strings.Builder
+	for i := 1; i <= 100; i++ {
+		fmt.Fprintf(&long, "echo %d\n", i)
+	}
+	m := testModel(t, map[string]string{"a.md": "```\nrm -rf first-block\n```\n\n```\n" + long.String() + "```\n"}, "a.md")
+	m = update(t, m, codeKey())
+	wheel := func(b tea.MouseButton, steps int) {
+		t.Helper()
+		for range steps {
+			m = update(t, m, tea.MouseWheelMsg{X: m.sidebarWidth() + 3, Y: 5, Button: b})
+			if c, off, h := m.code.cursor, m.code.off, m.codeListHeight(); c < off || c >= off+h {
+				t.Fatalf("cursor = %d with rows %d to %d on screen", c, off, off+h-1)
+			}
+		}
+	}
+	wheel(tea.MouseWheelDown, 5)
+	m, cmd := updateCmd(t, m, enter())
+	runCopy(t, cmd)
+	row := m.code.rows[m.code.cursor]
+	if want := []string{m.code.blocks[row.block].lines[row.line]}; !reflect.DeepEqual(*copied, want) || want[0] == "rm -rf first-block" {
+		t.Errorf("copied = %q, want the selected row %q, which is on screen", *copied, want)
+	}
+	m = update(t, m, keyRune('G'))
+	wheel(tea.MouseWheelUp, 50)
+	if m.code.off != 0 {
+		t.Errorf("off = %d after scrolling back up, want 0", m.code.off)
+	}
+}
+
+func TestCodeCopyIsConfirmedInANarrowPane(t *testing.T) {
+	stubClipboard(t)
+	for _, tt := range []struct {
+		lang      string
+		all       bool // [ALL] and [DOTFILES] on as well as [WATCH]
+		tags      string
+		confirmed string
+		hint      string
+	}{
+		{"ja", false, "[WATCH] [CODE]", "✓ 3 行コピーしました", "enter コピー │ esc 閉じる"},
+		{"en", true, "[WATCH] [ALL] [DOTFILES] [CODE]", "✓ copied 3 lines", "enter copy │ esc close"},
+	} {
+		cfg := testConfig()
+		cfg.General.Language = tt.lang
+		cfg.General.Watch = true
+		cfg.Sidebar.ShowAllFiles, cfg.Sidebar.ShowHidden = tt.all, tt.all
+		m := testModelWithConfig(t, cfg, map[string]string{"notes.md": codeDoc}, "notes.md")
+		m = update(t, m, tea.WindowSizeMsg{Width: 60, Height: 20})
+		m = update(t, m, codeKey())
+		m = update(t, m, enter())
+		bar := ansi.Strip(m.renderStatusBar())
+		if !strings.Contains(bar, tt.tags) || !strings.Contains(bar, tt.confirmed) || lipgloss.Width(bar) != 60 {
+			t.Errorf("%s: bar = %q, want %q and %q in 60 columns", tt.lang, bar, tt.tags, tt.confirmed)
+		}
+		m = update(t, m, down())
+		if bar := ansi.Strip(m.renderStatusBar()); !strings.Contains(bar, tt.hint) || strings.Contains(bar, "✓") {
+			t.Errorf("%s: bar = %q after the next key, want the hint %q back", tt.lang, bar, tt.hint)
+		}
+	}
+}
+
+func TestCodeCopiesFromACRLFFileOnDisk(t *testing.T) {
+	copied := stubClipboard(t)
+	m := testModel(t, map[string]string{"a.md": "```sh\r\nls -l\r\n```\r\n"}, "a.md")
+	m = update(t, m, codeKey())
+	m = update(t, m, down())
+	_, cmd := updateCmd(t, m, enter())
+	runCopy(t, cmd)
+	if want := []string{"ls -l"}; !reflect.DeepEqual(*copied, want) {
+		t.Errorf("copied = %q, want %q", *copied, want)
+	}
+}
+
+func TestCodePanelHeadingIsOneRow(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("a file name cannot hold a newline")
+	}
+	stubClipboard(t)
+	m := testModel(t, map[string]string{"a\nb.sh": "ls\n"}, "a\nb.sh")
+	m = update(t, m, codeKey())
+	h := m.contentInnerHeight()
+	rows := strings.Split(ansi.Strip(m.renderCode(m.contentInnerWidth(), h)), "\n")
+	if len(rows) != h || strings.TrimSpace(rows[codeHeaderRows]) != "a b.sh" {
+		t.Errorf("%d rows in a pane of %d, the heading row %q; want them equal and \"a b.sh\"", len(rows), h, rows[codeHeaderRows])
 	}
 }

@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"bytes"
 	"fmt"
 	"strings"
 	"unicode"
@@ -68,6 +69,7 @@ func collectCode(raw string) []codeBlock {
 	doc, src := parseMarkdown(unixLines(raw))
 	var blocks []codeBlock
 	heading := ""
+	line, counted := 1, 0 // the line that byte counted of src is on
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
 			return ast.WalkContinue, nil
@@ -95,7 +97,11 @@ func collectCode(raw string) []codeBlock {
 		if lines = trimBlankEnd(lines); len(lines) == 0 {
 			return ast.WalkContinue, nil
 		}
-		line := strings.Count(string(src[:segments.At(0).Start]), "\n") + 1
+		// Blocks come in document order, so only the bytes since the
+		// one before are counted.
+		start := segments.At(0).Start
+		line += bytes.Count(src[counted:start], []byte("\n"))
+		counted = start
 		blocks = append(blocks, codeBlock{lang: lang, heading: heading, line: line, lines: lines})
 		return ast.WalkContinue, nil
 	})
@@ -241,6 +247,11 @@ func (m Model) handleCodeMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 			} else {
 				m.code.off += step
 				m.clampCode()
+				// Enter copies the selected row, so the cursor stays among
+				// the rows on screen.
+				if h := m.codeListHeight(); h > 0 {
+					m.code.cursor = max(m.code.off, min(m.code.cursor, m.code.off+h-1))
+				}
 			}
 		}
 	case tea.MouseClickMsg:
@@ -369,7 +380,8 @@ func (m Model) renderCodeRow(r codeRow, w int, selected bool) string {
 }
 
 // codeLabel names a block by its language and the heading above it. The
-// block's line in the file stands in for a heading it does not have.
+// block's line in the file stands in for a heading it does not have. A
+// file name can hold a newline; the label is one line all the same.
 func (m Model) codeLabel(b codeBlock) string {
 	label := b.heading
 	if label == "" {
@@ -378,5 +390,5 @@ func (m Model) codeLabel(b codeBlock) string {
 	if b.lang != "" {
 		label = b.lang + " · " + label
 	}
-	return label
+	return strings.Join(strings.Fields(label), " ")
 }
