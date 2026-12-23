@@ -328,7 +328,7 @@ func (m Model) helpLines(w int) []string {
 		{m.text.HelpMove, []key.Binding{k.Up, k.Down, k.HalfPageDown, k.HalfPageUp, k.Top, k.Bottom, k.Open, k.Back}},
 		{m.text.HelpTabs, []key.Binding{k.NextTab, k.PrevTab, k.CloseTab}},
 		{m.text.HelpView, []key.Binding{k.ToggleMode, k.ToggleLineNums, k.ToggleSidebar, k.Reload}},
-		{m.text.HelpFiles, []key.Binding{k.ToggleAllFiles, k.ToggleHidden, k.Search, k.SearchContent, k.Links, k.CopyPath}},
+		{m.text.HelpFiles, []key.Binding{k.ToggleAllFiles, k.ToggleHidden, k.Search, k.SearchContent, k.Links, k.CopyPath, k.CopyCode}},
 		{m.text.HelpOther, []key.Binding{k.Settings, k.Help, k.Quit}},
 	}
 	titleW, keyW, descW := 0, 0, 0

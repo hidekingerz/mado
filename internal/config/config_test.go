@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 )
 
@@ -97,6 +98,21 @@ func TestToggleHiddenKey(t *testing.T) {
 	}
 	if len(cfg.Keys.ToggleHidden) != 1 || cfg.Keys.ToggleHidden[0] != "H" {
 		t.Errorf("ToggleHidden = %v, want [H]", cfg.Keys.ToggleHidden)
+	}
+}
+
+func TestCopyCodeKey(t *testing.T) {
+	if got := Default().Keys.CopyCode; !reflect.DeepEqual(got, []string{"c"}) {
+		t.Errorf("default copy_code = %v, want [c]", got)
+	}
+	path := filepath.Join(t.TempDir(), "config.toml")
+	os.WriteFile(path, []byte("[keys]\ncopy_code = [\"C\"]\n"), 0o644)
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(cfg.Keys.CopyCode, []string{"C"}) {
+		t.Errorf("copy_code = %v, want [C]", cfg.Keys.CopyCode)
 	}
 }
 

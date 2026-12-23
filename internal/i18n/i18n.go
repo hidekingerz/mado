@@ -63,6 +63,7 @@ type Text struct {
 	KeyTop, KeyBottom, KeyReload, KeyToggleMode         string
 	KeyToggleAllFiles, KeyToggleHidden, KeyToggleLineNo string
 	KeyCopyPath, KeySearch, KeySearchContent            string
+	KeyCopyCode                                         string
 	KeySettings, KeyHelp, KeyLinks                      string
 
 	// Help screen.
@@ -134,6 +135,7 @@ var en = Text{
 	KeyToggleMode: "reader/source mode", KeyToggleAllFiles: "all files / markdown only",
 	KeyToggleHidden: "show / hide dotfiles", KeyToggleLineNo: "line numbers",
 	KeyCopyPath: "copy file path", KeySearch: "search file names",
+	KeyCopyCode:      "copy code from the file",
 	KeySearchContent: "search file contents", KeySettings: "settings", KeyHelp: "toggle help",
 	KeyLinks: "open a link in the file",
 
@@ -231,6 +233,7 @@ var ja = Text{
 	KeyToggleMode: "reader / source の切替", KeyToggleAllFiles: "全ファイル / Markdown のみ",
 	KeyToggleHidden: "ドットファイルの表示切替", KeyToggleLineNo: "行番号",
 	KeyCopyPath: "ファイルのパスをコピー", KeySearch: "ファイル名で検索",
+	KeyCopyCode:      "ファイル内のコードをコピー",
 	KeySearchContent: "内容で検索", KeySettings: "設定", KeyHelp: "ヘルプの表示切替",
 	KeyLinks: "ファイル内のリンクを開く",
 
@@ -356,6 +359,7 @@ var ja = Text{
 		"keys.toggle_hidden":       "ドットファイルの表示 / 非表示",
 		"keys.toggle_line_numbers": "source 表示の行番号",
 		"keys.copy_path":           "開いているファイルの絶対パスをコピー",
+		"keys.copy_code":           "開いているファイルのコードブロックを一覧して、ブロックか行をコピー",
 		"keys.links":               "開いているファイルのローカルリンクを一覧して開く",
 		"keys.search":              "ファイル名で検索",
 		"keys.search_content":      "ファイルの内容で検索",

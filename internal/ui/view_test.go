@@ -213,7 +213,7 @@ func TestWideHelpNamesEachGroupBesideItsFirstKey(t *testing.T) {
 		{"Move", "up/k", "focus sidebar"},
 		{"Tabs", "tab/]", "close tab"},
 		{"View", "m ", "reload"},
-		{"Files", "a ", "copy file path"},
+		{"Files", "a ", "copy code from the file"},
 		{"Other", ",", "quit"},
 	} {
 		head := rowWith(t, rows, "starting with "+c.group, func(r string) bool { return strings.HasPrefix(r, c.group+" ") })
@@ -228,8 +228,17 @@ func TestWideHelpNamesEachGroupBesideItsFirstKey(t *testing.T) {
 	// One row for the title, one blank, one per key: naming the groups
 	// costs no rows.
 	quit := rowWith(t, rows, "ending in quit", func(r string) bool { return strings.HasSuffix(r, "quit") })
-	if quit != 2+24-1 {
-		t.Errorf("the last key is on row %d, want row 25 as in the ungrouped list:\n%s", quit, strings.Join(rows, "\n"))
+	if quit != 2+25-1 {
+		t.Errorf("the last key is on row %d, want row 26 as in the ungrouped list:\n%s", quit, strings.Join(rows, "\n"))
+	}
+}
+
+func TestHelpListsTheCopyCodeKey(t *testing.T) {
+	m := testModel(t, map[string]string{"a.md": "# A"})
+	rows := helpRows(m)
+	i := rowWith(t, rows, "for copy code", func(r string) bool { return strings.HasSuffix(r, "copy code from the file") })
+	if !strings.HasPrefix(rows[i], "c ") {
+		t.Errorf("the copy code row should start with its key, c: %q", rows[i])
 	}
 }
 
