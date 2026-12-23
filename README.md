@@ -197,10 +197,10 @@ Fenced and indented blocks are listed; inline code is not. A text file
 that is not markdown, such as a shell script, is listed as one block
 holding the whole file.
 
-Control characters other than tabs, and the newlines between a block's
-lines, are never copied: pasted into a shell, they could run a command
-you did not mean to run. An escape character in the file is copied as
-the text `^[`, the way mado shows it.
+Apart from tabs and the newlines between a block's lines, control
+characters are never copied: pasted into a shell, they could run a
+command you did not mean to run. An escape character in the file is
+copied as the text `^[`, the way mado shows it.
 
 ### Mouse
 

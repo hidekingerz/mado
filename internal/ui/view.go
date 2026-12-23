@@ -517,6 +517,8 @@ func (m Model) renderStatusBar() string {
 	// room. A panel's hint says how to use what is on screen and stays
 	// whole; the help and quit hints are the same on every screen, so
 	// they give way — quit first — before the file's name does (#90).
+	// The code panel's hint does give way to the confirmation of a copy,
+	// the only sign that one happened.
 	help := m.keys.Help.Help().Key + " " + m.text.BarHelp
 	rights := []string{help + " │ " + m.keys.Quit.Help().Key + " " + m.text.BarQuit + " ", help + " ", ""}
 	if m.search.open {
@@ -527,6 +529,9 @@ func (m Model) renderStatusBar() string {
 	}
 	if m.code.open {
 		rights = []string{m.text.CodeBarHint}
+		if m.notice != "" {
+			rights = append(rights, "")
+		}
 	}
 	if m.settings.open {
 		rights = []string{m.settingsHint()}
