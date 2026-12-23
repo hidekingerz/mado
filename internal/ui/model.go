@@ -78,6 +78,7 @@ type tab struct {
 	renderedMode viewMode
 	renderedNums bool // line-number state the content was last rendered with
 	renderErr    string
+	codeCursor   int // the row the code panel was last on
 }
 
 // setContent stores file data on the tab. Images become half-block
@@ -151,6 +152,9 @@ type Model struct {
 
 	// links is the panel that lists the active tab's local links.
 	links linksState
+
+	// code is the panel that lists the active tab's code blocks.
+	code codeState
 
 	// settings is the panel that edits the config in place.
 	settings settingsState
@@ -279,6 +283,7 @@ func (m *Model) handleRemote(req *remote.Request) {
 		m.showHelp = false
 		m.closeSearch()
 		m.closeLinks()
+		m.closeCode()
 		m.closeSettings()
 		m.focus = focusContent
 		req.Respond(nil)
@@ -289,6 +294,7 @@ func (m *Model) handleRemote(req *remote.Request) {
 				m.showHelp = false
 				m.closeSearch()
 				m.closeLinks()
+				m.closeCode()
 				m.closeSettings()
 				m.focus = focusContent
 				m.ensureRendered(t)
@@ -430,6 +436,9 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	if m.links.open {
 		return m.handleLinksKey(msg)
 	}
+	if m.code.open {
+		return m.handleCodeKey(msg)
+	}
 	switch {
 	case key.Matches(msg, k.Quit):
 		return m, m.quit()
@@ -543,6 +552,8 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, copyToClipboard(t.path)
 	case key.Matches(msg, k.Links):
 		m.openLinks()
+	case key.Matches(msg, k.CopyCode):
+		m.openCode()
 	}
 	return m, nil
 }
@@ -556,6 +567,9 @@ func (m Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	}
 	if m.links.open {
 		return m.handleLinksMouse(msg)
+	}
+	if m.code.open {
+		return m.handleCodeMouse(msg)
 	}
 	at := msg.Mouse()
 	inSidebar := m.sidebar && at.X < m.sidebarWidth()
@@ -828,6 +842,7 @@ func (m *Model) reload() {
 	}
 	m.ensureRendered(active)
 	m.refreshLinks()
+	m.refreshCode()
 }
 
 // ensureRendered (re-)renders a tab's content at the current viewport
@@ -1052,6 +1067,7 @@ func (m *Model) layoutTabs() {
 	m.scrollCursorIntoView()
 	m.clampSearch()
 	m.clampLinks()
+	m.moveCodeCursor(0) // enter copies the selected row: keep it on screen
 	m.clampSettings()
 }
 

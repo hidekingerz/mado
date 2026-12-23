@@ -179,7 +179,7 @@ func (m Model) renderSidebar() string {
 			}
 			text := truncate(strings.Repeat("  ", it.Depth)+note, innerW)
 			text += strings.Repeat(" ", innerW-lipgloss.Width(text))
-			if idx == m.cursor && m.focus == focusSidebar && !m.search.open && !m.links.open && !m.settings.open {
+			if idx == m.cursor && m.focus == focusSidebar && !m.panelOpen() {
 				text = m.styles.selection.Render(text)
 			} else {
 				text = m.styles.dimmed.Render(text)
@@ -206,7 +206,7 @@ func (m Model) renderSidebar() string {
 		text += strings.Repeat(" ", innerW-lipgloss.Width(text))
 
 		switch {
-		case idx == m.cursor && m.focus == focusSidebar && !m.search.open && !m.links.open && !m.settings.open:
+		case idx == m.cursor && m.focus == focusSidebar && !m.panelOpen():
 			text = m.styles.selection.Render(text)
 		case idx == m.cursor:
 			text = m.styles.cursor.Render(text)
@@ -221,7 +221,7 @@ func (m Model) renderSidebar() string {
 	}
 
 	borderColor := m.cfg.Theme.BorderColor
-	if m.focus == focusSidebar && !m.search.open && !m.links.open && !m.settings.open {
+	if m.focus == focusSidebar && !m.panelOpen() {
 		borderColor = m.cfg.Theme.AccentColor
 	}
 	return lipgloss.NewStyle().
@@ -233,6 +233,12 @@ func (m Model) renderSidebar() string {
 }
 
 // ── content ─────────────────────────────────────────────────────────
+
+// panelOpen reports whether a panel covers the content pane and has the
+// keyboard.
+func (m Model) panelOpen() bool {
+	return m.search.open || m.links.open || m.code.open || m.settings.open
+}
 
 func (m Model) renderContent() string {
 	innerW := m.contentInnerWidth()
@@ -246,6 +252,8 @@ func (m Model) renderContent() string {
 		body = m.renderSearch(innerW, innerH)
 	case m.links.open:
 		body = m.renderLinks(innerW, innerH)
+	case m.code.open:
+		body = m.renderCode(innerW, innerH)
 	case m.showHelp:
 		body = m.renderHelp(innerW, innerH)
 	case len(m.tabs) == 0:
@@ -255,7 +263,7 @@ func (m Model) renderContent() string {
 	}
 
 	borderColor := m.cfg.Theme.BorderColor
-	if m.focus == focusContent || m.search.open || m.links.open || m.settings.open {
+	if m.focus == focusContent || m.panelOpen() {
 		borderColor = m.cfg.Theme.AccentColor
 	}
 	return lipgloss.NewStyle().
@@ -477,6 +485,9 @@ func (m Model) renderStatusBar() string {
 		} else if t := m.activeTab(); t != nil && m.links.open {
 			prefix += "[LINKS]  "
 			path = m.displayPath(t.path)
+		} else if t := m.activeTab(); t != nil && m.code.open {
+			prefix += "[CODE]  "
+			path = m.displayPath(t.path)
 		} else if t := m.activeTab(); t != nil {
 			label := m.mode.String()
 			if !filetree.IsMarkdown(t.path) {
@@ -513,6 +524,9 @@ func (m Model) renderStatusBar() string {
 	}
 	if m.links.open {
 		rights = []string{m.text.LinksBarHint}
+	}
+	if m.code.open {
+		rights = []string{m.text.CodeBarHint}
 	}
 	if m.settings.open {
 		rights = []string{m.settingsHint()}

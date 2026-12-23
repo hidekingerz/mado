@@ -6,7 +6,7 @@ import (
 )
 
 // listMove is a step through one of the panels that are a list: the
-// links, the settings, a help taller than its pane.
+// links, the code, the settings, a help taller than its pane.
 type listMove int
 
 const (

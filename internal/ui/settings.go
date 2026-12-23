@@ -67,6 +67,7 @@ func (m *Model) openSettings() {
 	}
 	m.closeSearch()
 	m.closeLinks()
+	m.closeCode()
 	m.showHelp = false
 	s := &m.settings
 	s.open = true
