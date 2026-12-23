@@ -83,6 +83,7 @@ toggle_all_files = ["a"]     # show all files / markdown only in sidebar
 toggle_hidden = ["."]        # show / hide dotfiles and dot-directories in sidebar
 toggle_line_numbers = ["n"]  # line numbers in source view, like vi's :set nu
 copy_path = ["y"]            # copy the open file's absolute path to the clipboard
+copy_code = ["c"]            # list the file's code blocks; copy one, or a line of it
 links = ["o"]                # list the open file's local links and open one
 # Inside the links panel: up/down (and the up/down keys above) move,
 # enter (or an open key) follows the link, esc closes.
