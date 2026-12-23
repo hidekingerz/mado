@@ -5,7 +5,7 @@
 // screen says matches what the config file and the README say. So do
 // the mode tags at the left of the status bar ([READER], [SOURCE],
 // [WATCH], [ALL], [DOTFILES], [SEARCH NAMES], [SEARCH CONTENTS],
-// [LINKS], [SETTINGS]):
+// [LINKS], [CODE], [SETTINGS]):
 // they name a mode the way the README and issues do, like a key name,
 // and a tag reads the same on every machine (#80).
 package i18n
@@ -104,6 +104,12 @@ type Text struct {
 	LinksTitle, NoLinks, LinkMissing, OneLink     string
 	LinksF                                        string // count
 	LinksBarHint                                  string
+	CodeTitle, NoCode, OneBlock                   string
+	BlocksF                                       string // count
+	CodeLineF                                     string // line number; heads a block with no heading above it
+	CopiedLine                                    string
+	CopiedLinesF                                  string // count
+	CodeBarHint                                   string
 	MermaidTooWideF                               string // the diagram's width, the room there is
 	MermaidHideSidebarF                           string // the key; follows MermaidTooWideF
 	MermaidNotDrawn                               string
@@ -208,6 +214,14 @@ var en = Text{
 	OneLink:       "1 link",
 	LinksF:        "%d links",
 	LinksBarHint:  "enter open │ esc close ",
+	CodeTitle:     "Code",
+	NoCode:        "no code blocks in this file",
+	OneBlock:      "1 block",
+	BlocksF:       "%d blocks",
+	CodeLineF:     "line %d",
+	CopiedLine:    "✓ copied 1 line",
+	CopiedLinesF:  "✓ copied %d lines",
+	CodeBarHint:   "enter copy │ esc close ",
 
 	MermaidTooWideF:     "This diagram is %d columns wide and the pane has room for %d, so its source is shown.",
 	MermaidHideSidebarF: " %s hides the sidebar to make room.",
@@ -306,6 +320,14 @@ var ja = Text{
 	OneLink:       "1 件",
 	LinksF:        "%d 件",
 	LinksBarHint:  "enter 開く │ esc 閉じる ",
+	CodeTitle:     "コード",
+	NoCode:        "このファイルにコードブロックはありません",
+	OneBlock:      "1 件",
+	BlocksF:       "%d 件",
+	CodeLineF:     "%d 行目",
+	CopiedLine:    "✓ 1 行コピーしました",
+	CopiedLinesF:  "✓ %d 行コピーしました",
+	CodeBarHint:   "enter コピー │ esc 閉じる ",
 
 	MermaidTooWideF:     "図の幅（%d 桁）がペインに表示できる幅（%d 桁）を超えるため、ソースを表示しています。",
 	MermaidHideSidebarF: "%s でサイドバーを隠すと収まります。",

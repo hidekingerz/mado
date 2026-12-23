@@ -27,6 +27,7 @@ to help you find your way around.
 - **Multiple open files** — each file opens in its own tab
 - **File search** — `/` finds files by name, `ctrl+f` by content, as you type; a content hit opens the file scrolled to its line. Directories such as `node_modules` are skipped, and the list is configurable
 - **Follow local links** — `o` lists the links to local files in the open markdown file and opens the one you pick in a tab; a link to a `#heading` scrolls there
+- **Copy code** — `c` lists the code blocks of the open file; `enter` copies a block or one line of it, as written
 - **Mouse support** — click files to open, click tabs to switch, click `✕` to close, scroll wheel in both panes
 
 ### Alongside other tools
@@ -163,6 +164,44 @@ that name. A link that names a heading — `other.md#setup`, or `#setup`
 within the same file — scrolls to that heading. Links whose target is
 not found are dimmed.
 
+### Copying code
+
+Press `c` to list the code blocks of the open file over the content
+pane:
+
+```
+ Code  2 blocks
+ sh · Setup
+   brew install mado
+   mado --watch TASKS.md
+ sh · Release
+   gh workflow run release.yml -f tag=v1.16.0
+```
+
+Each block starts with a row naming its language and the nearest
+heading above it (`line 12` when there is no heading), followed by its
+lines; blank lines are not listed. `↑`/`↓` (or `k`/`j`) select. `enter`
+on the first row of a block copies the whole block, and on a line
+copies that line. Clicking a row does the same. The status bar confirms
+how many lines were copied, and the list stays open so you can go on to
+the next line; `esc` or `c` closes it. Pressing `c` again in the same
+file returns to the row you were on.
+
+The text is copied from the file, not from the screen, so a long line
+that is cut off in the list is copied whole. A block is copied as
+written, without its fence and without a newline at the end. A line
+loses the whitespace around it and a leading `$ `, so `$ git status`
+pastes as `git status`.
+
+Fenced and indented blocks are listed; inline code is not. A text file
+that is not markdown, such as a shell script, is listed as one block
+holding the whole file.
+
+Control characters other than tabs, and the newlines between a block's
+lines, are never copied: pasted into a shell, they could run a command
+you did not mean to run. An escape character in the file is copied as
+the text `^[`, the way mado shows it.
+
 ### Mouse
 
 - Click a file in the sidebar to open it; click a directory to expand or collapse it.
@@ -294,6 +333,7 @@ is refused with a note in the status bar and nothing changes.
 | `.`                | show / hide dotfiles            |
 | `n`                | toggle line numbers (source)    |
 | `y`                | copy the open file's path       |
+| `c`                | copy code from the file         |
 | `o`                | open a link in the file         |
 | `/`                | search file names               |
 | `ctrl+f`           | search file contents            |
